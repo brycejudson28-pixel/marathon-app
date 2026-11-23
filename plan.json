@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-19",
+  "updated": "2026-11-22",
   "race": {
     "name": "B&A Trail Marathon",
     "date": "2027-03-07",
@@ -14,87 +14,85 @@
   },
   "plan_weeks": 17,
   "week": {
-    "n": 2,
+    "n": 3,
     "phase": "Recovery → base",
-    "start": "2026-11-16",
-    "end": "2026-11-22",
-    "target_mi": "0–2",
-    "note": "Plan adjusted Wed 18 Nov: strength block started (03 §13). Runs only when the morning check passes; easy, flat, cadence +5%. Missed runs aren't made up."
+    "start": "2026-11-23",
+    "end": "2026-11-29",
+    "target_mi": "0 (≈18 if cleared Mon)",
+    "note": "Default: no running until cleared. Lifts Wed 25 (B) and Fri 27 (A). Cross-train with swim or walk only. If cleared, return ladder: easy, flat, cadence +5%. Missed runs aren't made up."
   },
   "days": [
     {
-      "date": "2026-11-16",
+      "date": "2026-11-23",
       "type": "rest",
-      "title": "Off",
-      "detail": "No run.",
-      "purpose": "Adjusted plan",
-      "shoe": null
-    },
-    {
-      "date": "2026-11-17",
-      "type": "rest",
-      "title": "Off",
-      "detail": "No run.",
-      "purpose": "Adjusted plan",
-      "shoe": null
-    },
-    {
-      "date": "2026-11-18",
-      "type": "rest",
-      "title": "Strength S1 (done)",
-      "detail": "First lift: squat, RDL, hamstrings, hips, calves, core. Low volume.",
-      "purpose": "Strength block start",
-      "shoe": null
-    },
-    {
-      "date": "2026-11-19",
-      "type": "rest",
-      "title": "Off / optional bike",
-      "detail": "Optional 30–40 min easy bike, seat high. Soreness day.",
+      "title": "Off · optional swim or walk",
+      "duration": "30–40 min",
+      "detail": "No lift (day after Sun's session). If cleared to run: R2, 30 min easy (Glycerin 23).",
       "purpose": "Recovery",
       "shoe": null
     },
     {
-      "date": "2026-11-20",
+      "date": "2026-11-24",
+      "type": "rest",
+      "title": "Off (travel)",
+      "detail": "Class + travel.",
+      "purpose": "Travel day",
+      "shoe": null
+    },
+    {
+      "date": "2026-11-25",
       "type": "lift",
-      "title": "Strength A",
+      "title": "Strength B",
       "detail": "No run today.",
       "purpose": "Strength",
       "shoe": null,
-      "lift_id": "S2"
+      "lift_id": "S3"
     },
     {
-      "date": "2026-11-21",
-      "type": "easy",
-      "title": "R1: 20 min easy (if check passes)",
-      "detail": "Morning check first (03 §13.2). Pass → 20 min easy, flat, cadence +5%. Otherwise optional bike 30–40 min.",
-      "purpose": "Return to running",
-      "shoe": "glycerin",
-      "distance_mi": 2.3,
-      "hr": "≤145",
-      "duration": "20 min"
+      "date": "2026-11-26",
+      "type": "rest",
+      "title": "Swim or walk · 40–50 min",
+      "duration": "40–50 min",
+      "detail": "Easy. If cleared to run: R3, 40 min easy (Glycerin 23).",
+      "purpose": "Aerobic fitness",
+      "shoe": null
     },
     {
-      "date": "2026-11-22",
+      "date": "2026-11-27",
       "type": "lift",
-      "title": "Strength B (optional)",
-      "detail": "Morning check first. No run; long run cancelled.",
+      "title": "Strength A",
+      "detail": "If running and Thursday was clean: optional 30 min easy in the morning (Glycerin 23), ≥3 h before lifting.",
       "purpose": "Strength",
       "shoe": null,
-      "lift_id": "S3"
+      "lift_id": "S4"
+    },
+    {
+      "date": "2026-11-28",
+      "type": "rest",
+      "title": "Swim or walk · 45–60 min",
+      "duration": "45–60 min",
+      "detail": "Easy. Optional 20-min upper-body, core and calf mini. If running: R4, 50 min easy + 4 × 20 s flat strides (Gray).",
+      "purpose": "Aerobic fitness",
+      "shoe": null
+    },
+    {
+      "date": "2026-11-29",
+      "type": "rest",
+      "title": "Travel · optional walk",
+      "duration": "30 min",
+      "detail": "If running: 40 min easy (Glycerin 23). Weeks 4–7 get replanned tonight.",
+      "purpose": "Travel day",
+      "shoe": null
     }
   ],
   "next_week": {
-    "label": "Week 3 · Mon 23 – Sun 29 Nov (Hudson from Tue)",
-    "target_mi": "~18–22 if runs continue",
+    "label": "Week 4 · Mon 30 Nov – Sun 6 Dec",
+    "target_mi": "set Sun 29 Nov",
     "items": [
-      "Mon 23 Nov: R2, 30 min easy (Glycerin 23)",
-      "Tue 24 Nov: off (travel)",
-      "Wed 25 Nov: Strength A, no run",
-      "Thu 26 Nov: R3, 40 min easy (Glycerin 23)",
-      "Fri 27 Nov: Strength B; optional 30 min easy AM (Glycerin 23)",
-      "Sat 28 Nov: R4, 50 min easy + 4 × 20 s strides (Gray)",
-      "Sun 29 Nov: 40 min easy (Glycerin 23); replan of weeks 4–7"
+      "Plan for weeks 4–7 is rebuilt on Sun 29 Nov",
+      "If running: continue the ladder, 50–70 min easy runs (Glycerin 23; Gray for strides)",
+      "If not: swim or walk sessions",
+      "Lifts Wed 2 Dec and Fri 4 Dec"
     ]
   },
   "weekly_miles": [
@@ -129,6 +127,10 @@
     {
       "week_of": "2026-11-09",
       "mi": 14.7
+    },
+    {
+      "week_of": "2026-11-16",
+      "mi": 0.5
     }
   ],
   "target_band": [
@@ -280,13 +282,13 @@
       "note": "Squat: 165 lb (175 if Wed's 155 felt RPE ≤6). RDL: Wed's load +10 lb if it felt RPE ≤6, else repeat. No loads noted → ramp: empty bar × 8, +20 lb per set of 5 until the bar slows or knee hits 2/10, then work at that minus ~10%. Machines/DBs: a weight you could lift ~4 more times than prescribed."
     },
     {
-      "date": "2026-11-22",
+      "date": "2026-11-25",
       "id": "S3",
       "session": "B",
       "title": "S3 · Session B — RDL, landing and pull day",
       "minutes": "~39 min",
       "gate": "Knee rule: every set ≤3/10 at the knee. Over 3 → stop that exercise and step back (higher box, −20% load or shorter range). Progress load OR depth (never both) only if every set was ≤2/10 and tomorrow's stairs score is at or below baseline. Score the knee, not thigh soreness.",
-      "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session.",
+      "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session. Loads updated Sun 22 Nov after S2; Hevy has the live version. Mon soreness ≥4/10 → repeat S2 loads.",
       "blocks": [
         {
           "name": "Landing · 5 min",
@@ -305,7 +307,7 @@
           "items": [
             {
               "ex": "A1 · Back squat to parallel, lighter",
-              "dose": "2 × 5 @ 150 lb",
+              "dose": "3 × 5 @ 150 lb",
               "load": "RPE 6–7, ~85–90% of Session A load",
               "tempo": "2-0-X, fast up",
               "note": "Two ramp sets first"
@@ -355,7 +357,7 @@
           "items": [
             {
               "ex": "C0 · Nordic, band-assisted or partial range (first Nordic)",
-              "dose": "1 × 3",
+              "dose": "N2 1 × 3 (Achilles heel-raise test first)",
               "tempo": "3–5-s lowering",
               "note": "Thick pad under knees; catch yourself at ~45°"
             },
@@ -395,13 +397,13 @@
       "note": "Optional — Wed + Fri already make this week's 2. Do the morning knee check first (Sun 22 Nov gate). If skipped, Wed 25 stays at these ramp loads."
     },
     {
-      "date": "2026-11-25",
+      "date": "2026-11-27",
       "id": "S4",
       "session": "A",
       "title": "S4 · Session A — squat day",
       "minutes": "~42 min",
       "gate": "Knee rule: every set ≤3/10 at the knee. Over 3 → stop that exercise and step back (higher box, −20% load or shorter range). Progress load OR depth (never both) only if every set was ≤2/10 and tomorrow's stairs score is at or below baseline. Score the knee, not thigh soreness.",
-      "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session.",
+      "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session. Loads updated Sun 22 Nov after S2; Hevy has the live version. Mon soreness ≥4/10 → repeat S2 loads.",
       "blocks": [
         {
           "name": "Superset 1 · 14 min",
@@ -409,14 +411,14 @@
           "items": [
             {
               "ex": "A1 · Back squat to parallel",
-              "dose": "3 × 8 @ 185 lb",
+              "dose": "3 × 8 @ 170 lb",
               "load": "RPE 7",
               "tempo": "3-1-X (3 s down, 1 s pause, up fast)",
               "note": "Ramp first: empty bar × 8, ~50% × 5"
             },
             {
-              "ex": "A2 · Chest-supported DB row",
-              "dose": "3 × 8",
+              "ex": "A2 · Seated cable row",
+              "dose": "3 × 8 @ 160 lb",
               "load": "RPE 8",
               "tempo": "2-1-1"
             }
@@ -428,7 +430,7 @@
           "items": [
             {
               "ex": "B1 · Barbell RDL",
-              "dose": "3 × 8",
+              "dose": "3 × 8 @ 150 lb",
               "load": "RPE 7",
               "tempo": "3-0-1",
               "note": "Knees soft 15–20°, bar on thighs, to mid-shin or hamstring limit. One ramp set first. GRIP: double overhand on every set you can; switch to mixed grip (or hook grip) only on the last work set, and only if grip goes before the hamstrings. Swap which hand is underhand each set"
@@ -440,8 +442,8 @@
               "tempo": "slow"
             },
             {
-              "ex": "B3 · Barbell bench press",
-              "dose": "3 × 8",
+              "ex": "B3 · DB bench press",
+              "dose": "2 × 8 @ 60 lb per hand (log 120 in Hevy)",
               "load": "RPE 7–8",
               "tempo": "2-0-X",
               "note": "One ramp set first"
@@ -460,7 +462,7 @@
             },
             {
               "ex": "C2 · Nordic N2 (band-assisted or partial range)",
-              "dose": "2 × 4, 3–5-s lowering",
+              "dose": "N2 2 × 4",
               "tempo": "3–5-s lowering"
             },
             {
@@ -504,10 +506,10 @@
       "note": "Hudson. Achilles check before the session: single-leg heel raises to fatigue, each leg; note reps."
     },
     {
-      "date": "2026-11-27",
+      "date": null,
       "id": "S5",
       "session": "B",
-      "title": "S5 · Session B — RDL, landing and pull day",
+      "title": "S5 · Session B — RDL, landing and pull day (date set at the Sun 29 Nov replan)",
       "minutes": "~39 min",
       "gate": "Knee rule: every set ≤3/10 at the knee. Over 3 → stop that exercise and step back (higher box, −20% load or shorter range). Progress load OR depth (never both) only if every set was ≤2/10 and tomorrow's stairs score is at or below baseline. Score the knee, not thigh soreness.",
       "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session.",
