@@ -15,11 +15,11 @@
  "plan_weeks": 17,
  "week": {
   "n": 3,
-  "phase": "Base → knee return",
+  "phase": "Base → return",
   "start": "2026-11-23",
   "end": "2026-11-29",
   "target_mi": "≈17",
-  "note": "Ortho (Tue 24 Nov): likely patellar tendinopathy and/or PFP, quad strengthening. Return ladder restarted: easy, flattest loop, cadence +5%, one step-up per 48 h. Send your morning stairs score daily. Any run >2/10 or stairs up 2+ → hold 48 h."
+  "note": "Return ladder: easy, flattest loop, cadence +5%, one step-up per 48 h. Missed runs aren't made up."
  },
  "days": [
   {
@@ -33,8 +33,8 @@
   {
    "date": "2026-11-24",
    "type": "rest",
-   "title": "Off (travel) · Ortho visit",
-   "detail": "USNA Ortho: likely patellar tendinopathy and/or PFP. Quad strengthening.",
+   "title": "Off (travel)",
+   "detail": "Class + travel.",
    "purpose": "Travel day",
    "shoe": null
   },
@@ -45,7 +45,7 @@
    "duration": "17 min",
    "distance_mi": 1.94,
    "pace": "8:47",
-   "detail": "1.94 mi at 8:47/mi, knee 1/10.",
+   "detail": "1.94 mi at 8:47/mi.",
    "purpose": "Return to run",
    "shoe": "glycerin"
   },
@@ -56,7 +56,7 @@
    "duration": "31 min",
    "distance_mi": 3.19,
    "pace": "9:42",
-   "detail": "3.19 mi at 9:42/mi, knee ≤1/10.",
+   "detail": "3.19 mi at 9:42/mi.",
    "purpose": "Return to run",
    "shoe": "glycerin"
   },
@@ -67,7 +67,7 @@
    "duration": "31 min",
    "distance_mi": 3.55,
    "pace": "8:46",
-   "detail": "3.55 mi at 8:46/mi, knee ≈0/10. S4 Session A ≥3 h later (squat 3 × 8 @ 170, RDL 3 × 8 @ 150).",
+   "detail": "3.55 mi at 8:46/mi. S4 Session A ≥3 h later (squat 3 × 8 @ 170, RDL 3 × 8 @ 150).",
    "purpose": "Return to run",
    "shoe": "glycerin"
   },
@@ -79,7 +79,7 @@
    "distance_mi": 4.5,
    "pace": "8:45–9:15",
    "hr": "≤145",
-   "check": "Knee battery first (stairs, squat, step-down, hops, press test, swelling).",
+   "check": "Morning check first.",
    "detail": "Flattest loop, no long downhills, cadence +5%. Chest strap. Optional 20-min upper/core/calf mini.",
    "purpose": "Return-ladder step 3",
    "steps": [
@@ -108,10 +108,10 @@
   "target_mi": "≈38",
   "items": [
    "Mon 30 · R4: 50 min easy + 4 × 20 s strides, ≈5.8 mi (Gray)",
-   "Tue 1 · K3 hop tests AM; 45 min easy, ≈5.1 mi (Glycerin 23)",
+   "Tue 1 · Hop tests AM; 45 min easy, ≈5.1 mi (Glycerin 23)",
    "Wed 2 · Lift S6 (A), no run",
    "Thu 3 · R5: 60 min easy, ≈6.8 mi (Glycerin 23)",
-   "Fri 4 · If K3 passed: 2 easy + 3 × 1 mi at 6:50–7:00 + 1.5 easy (Yellow). Else 50 min easy (Glycerin 23). Then Lift S7 (B)",
+   "Fri 4 · If Tuesday's tests passed: 2 easy + 3 × 1 mi at 6:50–7:00 + 1.5 easy (Yellow). Else 50 min easy (Glycerin 23). Then Lift S7 (B)",
    "Sat 5 · 50 min easy, ≈5.7 mi (Glycerin 23)",
    "Sun 6 · Long: 75 min easy, ≈8.5 mi (Glycerin 23)"
   ]
@@ -633,7 +633,7 @@
     }
    ],
    "minimum": "Short on time (~24 min): Superset 1 × 3 rounds · RDL + seated calf × 2 · Nordic/ham curl × 1 + knee extension or ski hold × 1.",
-   "note": "Ortho (Tue 24 Nov): quad heavy-slow added — leg extension 3 × 10, tempo 3-0-3, 90°→45°, start 80 lb; +5–10 lb when all sets of 10 are clean at ≤2/10. Hevy has the full session."
+   "note": "Added Fri 27 Nov: leg extension 3 × 10, tempo 3-0-3, 90°→45°, start 80 lb; +5–10 lb when all sets of 10 are clean. Hevy has the full session."
   },
   {
    "date": "2026-12-04",
@@ -742,7 +742,7 @@
     }
    ],
    "minimum": "Short on time (~24 min): landing 3 min · A1 + A3 × 2 · B1 + B3 × 2 · Copenhagen + cable crunch × 1.",
-   "note": "Ortho (Tue 24 Nov): quad heavy-slow added — leg extension 3 × 10, tempo 3-0-3, 90°→45°, start 80 lb; +5–10 lb when all sets of 10 are clean at ≤2/10. Hevy has the full session."
+   "note": "Added Fri 27 Nov: leg extension 3 × 10, tempo 3-0-3, 90°→45°, start 80 lb; +5–10 lb when all sets of 10 are clean. Hevy has the full session."
   },
   {
    "date": "2026-12-09",
@@ -851,7 +851,7 @@
     }
    ],
    "minimum": "Short on time (~24 min): Superset 1 × 3 rounds · RDL + seated calf × 2 · Nordic/ham curl × 1 + knee extension or ski hold × 1.",
-   "note": "Ortho (Tue 24 Nov): quad heavy-slow added — leg extension 3 × 10, tempo 3-0-3, 90°→45°, start 80 lb; +5–10 lb when all sets of 10 are clean at ≤2/10. Hevy has the full session."
+   "note": "Added Fri 27 Nov: leg extension 3 × 10, tempo 3-0-3, 90°→45°, start 80 lb; +5–10 lb when all sets of 10 are clean. Hevy has the full session."
   },
   {
    "date": "2026-12-10",
@@ -960,7 +960,7 @@
     }
    ],
    "minimum": "Short on time (~24 min): landing 3 min · A1 + A3 × 2 · B1 + B3 × 2 · Copenhagen + cable crunch × 1.",
-   "note": "Ortho (Tue 24 Nov): quad heavy-slow added — leg extension 3 × 10, tempo 3-0-3, 90°→45°, start 80 lb; +5–10 lb when all sets of 10 are clean at ≤2/10. Hevy has the full session."
+   "note": "Added Fri 27 Nov: leg extension 3 × 10, tempo 3-0-3, 90°→45°, start 80 lb; +5–10 lb when all sets of 10 are clean. Hevy has the full session."
   },
   {
    "date": "2026-12-15",
