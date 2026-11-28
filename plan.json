@@ -18,7 +18,7 @@
   "phase": "Base → return",
   "start": "2026-11-23",
   "end": "2026-11-29",
-  "target_mi": "≈17",
+  "target_mi": "≈13",
   "note": "Return ladder: easy, flattest loop, cadence +5%, one step-up per 48 h. Missed runs aren't made up."
  },
  "days": [
@@ -73,45 +73,38 @@
   },
   {
    "date": "2026-11-28",
+   "type": "rest",
+   "title": "Off (skipped, no time)",
+   "detail": "Not made up. Optional 20–30 min easy if a window opens (Glycerin 23).",
+   "purpose": "Recovery",
+   "shoe": null
+  },
+  {
+   "date": "2026-11-29",
    "type": "easy",
    "title": "R3 · 40 min easy",
    "duration": "40 min",
    "distance_mi": 4.5,
    "pace": "8:45–9:15",
    "hr": "≤145",
-   "check": "Morning check first.",
-   "detail": "Flattest loop, no long downhills, cadence +5%. Chest strap. Optional 20-min upper/core/calf mini.",
+   "detail": "Moved from Sat. Flattest loop, cadence +5%, chest strap. Travel day. Weekly review tonight.",
    "purpose": "Return-ladder step 3",
    "steps": [
     "40 min easy, HR ≤145"
    ],
-   "shoe": "glycerin"
-  },
-  {
-   "date": "2026-11-29",
-   "type": "easy",
-   "title": "40 min easy filler",
-   "duration": "40 min",
-   "distance_mi": 4.5,
-   "pace": "8:45–9:15",
-   "hr": "≤145",
-   "detail": "Travel day: if it doesn't fit, skip it (not made up). Weekly review tonight.",
-   "purpose": "Aerobic base",
-   "steps": [
-    "40 min easy, HR ≤145"
-   ],
-   "shoe": "glycerin"
+   "shoe": "glycerin",
+   "check": "Morning check first."
   }
  ],
  "next_week": {
   "label": "Week 4 · Mon 30 Nov – Sun 6 Dec",
   "target_mi": "≈38",
   "items": [
-   "Mon 30 · R4: 50 min easy + 4 × 20 s strides, ≈5.8 mi (Gray)",
-   "Tue 1 · Hop tests AM; 45 min easy, ≈5.1 mi (Glycerin 23)",
-   "Wed 2 · Lift S6 (A), no run",
+   "Mon 30 · 40 min easy filler, ≈4.5 mi (Glycerin 23)",
+   "Tue 1 · R4: 50 min easy + 4 × 20 s strides, ≈5.8 mi (Gray)",
+   "Wed 2 · Hop tests AM · Lift S6 (A), no run",
    "Thu 3 · R5: 60 min easy, ≈6.8 mi (Glycerin 23)",
-   "Fri 4 · If Tuesday's tests passed: 2 easy + 3 × 1 mi at 6:50–7:00 + 1.5 easy (Yellow). Else 50 min easy (Glycerin 23). Then Lift S7 (B)",
+   "Fri 4 · If Wednesday's tests passed: 2 easy + 3 × 1 mi at 6:50–7:00 + 1.5 easy (Yellow). Else 50 min easy (Glycerin 23). Then Lift S7 (B)",
    "Sat 5 · 50 min easy, ≈5.7 mi (Glycerin 23)",
    "Sun 6 · Long: 75 min easy, ≈8.5 mi (Glycerin 23)"
   ]
