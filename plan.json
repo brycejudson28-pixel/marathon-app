@@ -18,8 +18,8 @@
     "phase": "Base → return",
     "start": "2026-11-30",
     "end": "2026-12-06",
-    "target_mi": "≈27.5",
-    "note": "Thu 3 Dec change: lift Thu, 60 min easy Fri, threshold Sat only if the hop tests passed and every run felt clean. Missed runs aren't made up."
+    "target_mi": "≈26.7",
+    "note": "Lift done Thu. Threshold moved to next week. Missed runs aren't made up."
   },
   "days": [
     {
@@ -52,7 +52,7 @@
     {
       "date": "2026-12-03",
       "type": "rest",
-      "title": "Lift S6 (A, reload) · no run",
+      "title": "Lift S6 (A, reload) · done",
       "detail": "Reload at S2 loads, 2 work sets: squat 2 × 8 @ 165, RDL 2 × 8 @ 145, leg curl instead of Nordics. Calf raises from flat floor this week. R5 moved to Fri.",
       "purpose": "Strength",
       "shoe": null
@@ -71,28 +71,23 @@
         "60 min easy, HR ≤145"
       ],
       "shoe": "glycerin",
-      "check": "Morning check: stairs, 10 single-leg heel raises + 10 hops each side. Any >2/10 → easy only."
+      "check": "Morning check: 10 single-leg heel raises + 10 hops each side. ≤2/10 → 60 min. 3–4/10 → 30–40 min only if it does not build. Worse → no run."
     },
     {
       "date": "2026-12-05",
-      "type": "workout",
-      "title": "T1-lite · 3 × 1 mi at threshold (gated) + Lift S7 (B)",
-      "duration": "~50 min",
-      "distance_mi": 6.5,
-      "pace": "6:50–7:00 reps",
-      "detail": "ONLY if Wed's hop tests passed and Fri felt ≤1/10: 2 mi easy · 3 × 1 mi at 6:50–7:00 (2 min jog) · 1.5 mi easy, flat. ELSE 50 min easy (≈5.7 mi, Glycerin 23) and threshold starts Wed 9 Dec. Then Lift S7 (B): 2 sets, squat 2 × 5 @ 150, first Nordics 1 × 3, no landing yet.",
-      "purpose": "First threshold since Harrisburg",
+      "type": "easy",
+      "title": "50 min easy + Lift S7 (B)",
+      "duration": "50 min",
+      "distance_mi": 5.7,
+      "pace": "8:45–9:30",
+      "detail": "Threshold moved to Wed 9 Dec. Morning check as Fri. Then Lift S7 (B): 2 sets, squat 2 × 5 @ 150, first Nordics 1 × 3, no landing yet.",
+      "purpose": "Easy aerobic",
       "steps": [
-        "2 mi easy",
-        "1 mi at 6:50–7:00",
-        "2 min jog",
-        "1 mi at 6:50–7:00",
-        "2 min jog",
-        "1 mi at 6:50–7:00",
-        "1.5 mi easy"
+        "50 min easy, HR ≤145"
       ],
-      "shoe": "yellow",
-      "check": "Morning check: stairs, heel raises + 10 hops each side ≤1/10, else easy (Glycerin 23)."
+      "shoe": "glycerin",
+      "check": "Morning check: heel raises + hops each side ≤2/10.",
+      "hr": "≤145"
     },
     {
       "date": "2026-12-06",
@@ -274,7 +269,7 @@
               "tempo": "3–5-s lowering"
             },
             {
-              "ex": "C3 · Seated barbell calf raise (soleus) — unrack from pins at knee height, pad on bar, feet on a plate",
+              "ex": "C3 · Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
               "dose": "2 × 15",
               "load": "RPE 8",
               "tempo": "3-0-3 (3 s up, 3 s down)",
@@ -394,7 +389,7 @@
               "note": "Thick pad under knees; catch yourself at ~45°"
             },
             {
-              "ex": "C1 · Seated barbell calf raise — unrack from pins at knee height, pad on bar, feet on a plate",
+              "ex": "C1 · Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
               "dose": "2 × 15",
               "load": "RPE 8",
               "tempo": "3-0-3"
@@ -498,7 +493,7 @@
               "tempo": "3–5-s lowering"
             },
             {
-              "ex": "C3 · Seated barbell calf raise (soleus) — unrack from pins at knee height, pad on bar, feet on a plate",
+              "ex": "C3 · Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
               "dose": "2 × 12",
               "load": "RPE 8",
               "tempo": "3-0-3 (3 s up, 3 s down)",
@@ -607,7 +602,7 @@
               "tempo": "3–5-s lowering"
             },
             {
-              "ex": "C3 · Seated calf raise, feet FLAT on the floor this week (no plate)",
+              "ex": "C3 · Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
               "dose": "2 × 12",
               "load": "RPE 8",
               "tempo": "3-0-3 (3 s up, 3 s down)",
@@ -729,7 +724,7 @@
           "rest": "move straight through; 30 s after each round",
           "items": [
             {
-              "ex": "C1 · Seated calf raise, feet FLAT (no plate) this week",
+              "ex": "C1 · Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
               "dose": "2 × 12",
               "load": "RPE 8",
               "tempo": "3-0-3"
@@ -838,7 +833,7 @@
               "tempo": "3–5-s lowering"
             },
             {
-              "ex": "C3 · Seated barbell calf raise (soleus) — unrack from pins at knee height, pad on bar, feet on a plate",
+              "ex": "C3 · Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
               "dose": "2 × 8",
               "load": "RPE 8",
               "tempo": "3-0-3 (3 s up, 3 s down)",
@@ -958,7 +953,7 @@
           "rest": "move straight through; 30 s after each round",
           "items": [
             {
-              "ex": "C1 · Seated barbell calf raise — unrack from pins at knee height, pad on bar, feet on a plate",
+              "ex": "C1 · Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
               "dose": "2 × 8",
               "load": "RPE 8",
               "tempo": "3-0-3"
@@ -1064,7 +1059,7 @@
               "dose": "1 × 4"
             },
             {
-              "ex": "Seated barbell calf raise",
+              "ex": "Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
               "dose": "2 × 10",
               "load": "RPE 8",
               "tempo": "3-0-3"
