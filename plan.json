@@ -577,7 +577,7 @@
               "note": "Knees soft 15–20°, bar on thighs, to mid-shin or hamstring limit. One ramp set first. GRIP: double overhand on every set you can; switch to mixed grip (or hook grip) only on the last work set, and only if grip goes before the hamstrings. Swap which hand is underhand each set"
             },
             {
-              "ex": "B2 · Ab-wheel rollout, kneeling",
+              "ex": "B2 · Ab-wheel rollout, kneeling (no wheel: barbell rollout, round plates)",
               "dose": "2 × 6–10",
               "load": "RPE 8, ribs down",
               "tempo": "slow"
@@ -635,6 +635,12 @@
             {
               "ex": "Cable hip abduction (ankle strap)",
               "dose": "1 × 15 per side"
+            },
+            {
+              "ex": "Cable crunch",
+              "dose": "2 × 10–15",
+              "load": "1–2 reps in reserve",
+              "tempo": "2-1-2"
             },
             {
               "ex": "Grip: heavy farmer hold or carry (DBs), double overhand",
@@ -802,7 +808,7 @@
               "note": "Knees soft 15–20°, bar on thighs, to mid-shin or hamstring limit. One ramp set first. GRIP: double overhand on every set you can; switch to mixed grip (or hook grip) only on the last work set, and only if grip goes before the hamstrings. Swap which hand is underhand each set"
             },
             {
-              "ex": "B2 · Ab-wheel rollout, kneeling",
+              "ex": "B2 · Ab-wheel rollout, kneeling (no wheel: barbell rollout, round plates)",
               "dose": "3 × 8–10",
               "load": "RPE 8, ribs down",
               "tempo": "slow"
@@ -858,6 +864,12 @@
             {
               "ex": "Cable hip abduction (ankle strap)",
               "dose": "1 × 15 per side"
+            },
+            {
+              "ex": "Cable crunch",
+              "dose": "2 × 10–15",
+              "load": "1–2 reps in reserve",
+              "tempo": "2-1-2"
             },
             {
               "ex": "Grip: heavy farmer hold or carry (DBs), double overhand",
