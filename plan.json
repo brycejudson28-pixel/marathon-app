@@ -33,12 +33,12 @@
     {
       "date": "2026-12-08",
       "type": "easy",
-      "title": "60 min easy + 4 strides",
+      "title": "60 min easy (done)",
       "duration": "60 min",
-      "distance_mi": 6.9,
-      "pace": "8:45–9:00",
+      "distance_mi": 6.53,
+      "pace": "8:49",
       "hr": "≤145",
-      "detail": "Shortened long run (Sun was missed). Strides only if everything feels 0–1/10: 4 × 20 s quick and relaxed, walk back.",
+      "detail": "6.53 mi at 8:49/mi, avg HR 142.",
       "purpose": "Get back in rhythm",
       "steps": [
         "60 min easy, HR ≤145",
@@ -59,7 +59,7 @@
       "purpose": "First threshold of the build",
       "steps": [
         "2 mi easy",
-        "4 × 1 mi at 6:50–7:00, 60 s jog",
+        "4 × 1 mi at ~7:00 (HR cap 176; over it by rep 2 → 7:05–7:10), 60 s jog",
         "1.5 mi easy cool-down"
       ],
       "shoe": "yellow",
@@ -208,7 +208,7 @@
     "glycerin": {
       "name": "Glycerin 23",
       "color": "#FAF9F5",
-      "miles": 192.7,
+      "miles": 199.2,
       "retire": 475,
       "role": "Easy, easy long runs"
     },
