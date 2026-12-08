@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03",
+  "updated": "2026-12-08",
   "race": {
     "name": "B&A Trail Marathon",
     "date": "2027-03-07",
@@ -14,108 +14,133 @@
   },
   "plan_weeks": 17,
   "week": {
-    "n": 4,
-    "phase": "Base → return",
-    "start": "2026-11-30",
-    "end": "2026-12-06",
-    "target_mi": "≈26.7",
-    "note": "Lift done Thu. Threshold moved to next week. Missed runs aren't made up."
+    "n": 5,
+    "phase": "Base · finals",
+    "start": "2026-12-07",
+    "end": "2026-12-13",
+    "target_mi": "≈40",
+    "note": "Back on track after 2 missed days: easy today, threshold Wed if the gate passes, long run Sun. Missed runs aren't made up."
   },
   "days": [
     {
-      "date": "2026-11-30",
+      "date": "2026-12-07",
       "type": "rest",
-      "title": "Off (filler not run)",
-      "detail": "Not made up.",
+      "title": "Off (no run)",
+      "detail": "Schedule. Not made up.",
       "purpose": "Recovery",
       "shoe": null
     },
     {
-      "date": "2026-12-01",
+      "date": "2026-12-08",
       "type": "easy",
-      "title": "R4 · 50 min easy (done)",
-      "duration": "50 min",
-      "distance_mi": 5.67,
-      "pace": "8:51",
-      "detail": "5.67 mi at 8:51/mi.",
-      "purpose": "Return-ladder step 4",
-      "shoe": "gray"
-    },
-    {
-      "date": "2026-12-02",
-      "type": "rest",
-      "title": "Hop tests AM",
-      "detail": "Lift moved to Thu.",
-      "purpose": "Knee gate (K3)",
-      "shoe": null
-    },
-    {
-      "date": "2026-12-03",
-      "type": "rest",
-      "title": "Lift S6 (A, reload) · done",
-      "detail": "Reload at S2 loads, 2 work sets: squat 2 × 8 @ 165, RDL 2 × 8 @ 145, leg curl instead of Nordics. Calf raises from flat floor this week. R5 moved to Fri.",
-      "purpose": "Strength",
-      "shoe": null
-    },
-    {
-      "date": "2026-12-04",
-      "type": "easy",
-      "title": "R5 · 60 min easy",
+      "title": "60 min easy + 4 strides",
       "duration": "60 min",
-      "distance_mi": 6.8,
-      "pace": "8:45–9:30",
+      "distance_mi": 6.9,
+      "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "Moved from Thu. Flat loop, cadence +5%. Third 40+ min run for the knee gate.",
-      "purpose": "Return-ladder step 5",
+      "detail": "Shortened long run (Sun was missed). Strides only if everything feels 0–1/10: 4 × 20 s quick and relaxed, walk back.",
+      "purpose": "Get back in rhythm",
       "steps": [
-        "60 min easy, HR ≤145"
+        "60 min easy, HR ≤145",
+        "4 × 20 s strides, full recovery"
       ],
       "shoe": "glycerin",
-      "check": "Morning check: 10 single-leg heel raises + 10 hops each side. ≤2/10 → 60 min. 3–4/10 → 30–40 min only if it does not build. Worse → no run."
+      "check": "10 single-leg heel raises + 10 hops each side. ≤2/10 → run. Stop if it goes over 2/10 or builds."
     },
     {
-      "date": "2026-12-05",
+      "date": "2026-12-09",
+      "type": "quality",
+      "title": "AM T2 · 4 × 1 mi at threshold",
+      "duration": "65 min",
+      "distance_mi": 8.0,
+      "pace": "6:50–7:00",
+      "hr": "168–176",
+      "detail": "Morning, before exams. PM (3+ h later): Lift S8 (A). Gate fails → 50 min easy (Glycerin 23) instead.",
+      "purpose": "First threshold of the build",
+      "steps": [
+        "2 mi easy",
+        "4 × 1 mi at 6:50–7:00, 60 s jog",
+        "1.5 mi easy cool-down"
+      ],
+      "shoe": "yellow",
+      "check": "Gate first: heel raises + hops ≤1/10, stairs 0/10, then hop tests (3 single-leg hops for distance per leg, left ≥90% of right; 2 triple hops per leg), all ≤1/10. Lap every rep."
+    },
+    {
+      "date": "2026-12-10",
       "type": "easy",
-      "title": "50 min easy + Lift S7 (B)",
+      "title": "50 min easy",
       "duration": "50 min",
       "distance_mi": 5.7,
-      "pace": "8:45–9:30",
-      "detail": "Threshold moved to Wed 9 Dec. Morning check as Fri. Then Lift S7 (B): 2 sets, squat 2 × 5 @ 150, first Nordics 1 × 3, no landing yet.",
+      "pace": "8:45–9:00",
+      "hr": "≤145",
+      "detail": "PM: Lift S9 (B, 2-set reload).",
       "purpose": "Easy aerobic",
       "steps": [
         "50 min easy, HR ≤145"
       ],
       "shoe": "glycerin",
-      "check": "Morning check: heel raises + hops each side ≤2/10.",
-      "hr": "≤145"
+      "check": "10 single-leg heel raises + 10 hops each side. ≤2/10 → run. Stop if it goes over 2/10 or builds."
     },
     {
-      "date": "2026-12-06",
-      "type": "long",
-      "title": "Long · 75 min easy",
-      "duration": "75 min",
-      "distance_mi": 8.5,
-      "pace": "8:45–9:30",
+      "date": "2026-12-11",
+      "type": "easy",
+      "title": "55 min easy",
+      "duration": "55 min",
+      "distance_mi": 6.2,
+      "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "Easy all the way, flattest route.",
+      "detail": "No lifting Fri–Sun.",
+      "purpose": "Easy aerobic",
+      "steps": [
+        "55 min easy, HR ≤145"
+      ],
+      "shoe": "glycerin",
+      "check": "10 single-leg heel raises + 10 hops each side. ≤2/10 → run. Stop if it goes over 2/10 or builds."
+    },
+    {
+      "date": "2026-12-12",
+      "type": "easy",
+      "title": "45 min easy + 6 strides",
+      "duration": "45 min",
+      "distance_mi": 5.2,
+      "pace": "8:45–9:00",
+      "hr": "≤145",
+      "detail": "Strides: 6 × 20 s, relaxed, full recovery.",
+      "purpose": "Easy + leg speed",
+      "steps": [
+        "45 min easy, HR ≤145",
+        "6 × 20 s strides"
+      ],
+      "shoe": "gray",
+      "check": "10 single-leg heel raises + 10 hops each side. ≤2/10 → run. Stop if it goes over 2/10 or builds."
+    },
+    {
+      "date": "2026-12-13",
+      "type": "long",
+      "title": "Long · 8 mi easy",
+      "duration": "72 min",
+      "distance_mi": 8.0,
+      "pace": "8:45–9:00",
+      "hr": "≤145",
+      "detail": "Easy all the way. Longest run since Harrisburg; a planned +15% step.",
       "purpose": "Long run rebuild",
       "steps": [
-        "75 min easy, HR ≤145"
+        "8 mi easy, HR ≤145"
       ],
       "shoe": "glycerin",
       "check": "Morning check first."
     }
   ],
   "next_week": {
-    "label": "Week 5 · Mon 7 – Sun 13 Dec (finals)",
-    "target_mi": "≈44",
+    "label": "Week 6 · Mon 14 – Sun 20 Dec (finals + ski)",
+    "target_mi": "≈27",
     "items": [
-      "Mon–Tue · easy runs (Glycerin 23)",
-      "Wed 9 · AM T2: 4 × 1 mi at threshold if knee gate passed (Yellow) · PM Lift S8 (A)",
-      "Thu 10 · easy (Glycerin 23) · PM Lift S9 (B)",
-      "Fri–Sat · easy, no lifting",
-      "Sun 13 · Long ~10 mi, last 2 at 7:10–7:20 if gate + 1 week (Glycerin 23)",
-      "Confirmed at the Sun 6 Dec weekly review"
+      "Mon 14 · 50 min easy (Glycerin 23)",
+      "Tue 15 · AM V1-lite: 5 × 800 m at 3:07–3:10 if Wed T2 was clean (Gray) · PM Lift S10 (ski final)",
+      "Wed 16 · 45 min easy (Glycerin 23)",
+      "Thu 17 · AM 8.5 mi easy, done 4+ h before the flight (Glycerin 23)",
+      "Fri 18 – Sun 20 · ski, no running",
+      "Confirmed at the Sun 13 Dec weekly review"
     ]
   },
   "weekly_miles": [
@@ -158,6 +183,10 @@
     {
       "week_of": "2026-11-23",
       "mi": 16.4
+    },
+    {
+      "week_of": "2026-11-30",
+      "mi": 12.0
     }
   ],
   "target_band": [
@@ -179,7 +208,7 @@
     "glycerin": {
       "name": "Glycerin 23",
       "color": "#FAF9F5",
-      "miles": 186.4,
+      "miles": 192.7,
       "retire": 475,
       "role": "Easy, easy long runs"
     },
@@ -653,7 +682,7 @@
       "date": "2026-12-05",
       "id": "S7",
       "session": "B",
-      "title": "S7 · Session B — RDL and pull day (2-set reload)",
+      "title": "S7 · Session B (not done)",
       "minutes": "~39 min",
       "gate": "Knee rule: every set ≤3/10 at the knee. Over 3 → stop that exercise and step back (higher box, −20% load or shorter range). Progress load OR depth (never both) only if every set was ≤2/10 and tomorrow's stairs score is at or below baseline. Score the knee, not thigh soreness.",
       "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session.",
@@ -767,7 +796,7 @@
       "date": "2026-12-09",
       "id": "S8",
       "session": "A",
-      "title": "S8 · Session A — squat day",
+      "title": "S8 · Session A — squat day (3 sets)",
       "minutes": "~42 min",
       "gate": "Knee rule: every set ≤3/10 at the knee. Over 3 → stop that exercise and step back (higher box, −20% load or shorter range). Progress load OR depth (never both) only if every set was ≤2/10 and tomorrow's stairs score is at or below baseline. Score the knee, not thigh soreness.",
       "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session.",
@@ -778,14 +807,14 @@
           "items": [
             {
               "ex": "A1 · Back squat to parallel",
-              "dose": "4 × 5 @ 225 lb",
-              "load": "RPE 8 on top sets",
+              "dose": "3 × 8 @ 170 lb",
+              "load": "RPE 7",
               "tempo": "3-1-X (3 s down, 1 s pause, up fast)",
               "note": "Ramp first: empty bar × 8, ~50% × 5"
             },
             {
               "ex": "A2 · Chest-supported DB row",
-              "dose": "3 × 5–6",
+              "dose": "3 × 8",
               "load": "RPE 8",
               "tempo": "2-1-1"
             }
@@ -797,8 +826,8 @@
           "items": [
             {
               "ex": "B1 · Barbell RDL",
-              "dose": "3 × 5",
-              "load": "RPE 8 on top sets",
+              "dose": "3 × 8 @ 150 lb",
+              "load": "RPE 7",
               "tempo": "3-0-1",
               "note": "Knees soft 15–20°, bar on thighs, to mid-shin or hamstring limit. One ramp set first. GRIP: double overhand on every set you can; switch to mixed grip (or hook grip) only on the last work set, and only if grip goes before the hamstrings. Swap which hand is underhand each set"
             },
@@ -810,7 +839,7 @@
             },
             {
               "ex": "B3 · Barbell bench press",
-              "dose": "3 × 5–6",
+              "dose": "3 × 8 (DB bench, 60s)",
               "load": "RPE 7–8",
               "tempo": "2-0-X",
               "note": "One ramp set first"
@@ -822,19 +851,20 @@
           "rest": "20 s → C2 · 20 s → C3 · 45 s → C1",
           "items": [
             {
-              "ex": "C1 · Bulgarian split squat (L2 → L3 at 6–8RM)",
-              "dose": "3 × 6–8 per leg",
-              "load": "RPE 7–8",
+              "ex": "C1 · Step-up to a 20–30 cm box (L1)",
+              "dose": "2 × 8 per leg, 35s",
+              "load": "RPE 7",
               "tempo": "3-s lowering"
             },
             {
-              "ex": "C2 · Nordic N3",
-              "dose": "2–3 × 5",
-              "tempo": "3–5-s lowering"
+              "ex": "C2 · Hamstring curl machine (Nordics start Thu)",
+              "dose": "3 × 8 @ ~115",
+              "tempo": "3–5-s lowering",
+              "load": null
             },
             {
               "ex": "C3 · Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
-              "dose": "2 × 8",
+              "dose": "2 × 12",
               "load": "RPE 8",
               "tempo": "3-0-3 (3 s up, 3 s down)",
               "note": "Heavy — Achilles work"
@@ -851,8 +881,8 @@
               "load": "RPE 7"
             },
             {
-              "ex": "Standing barbell calf raise in the squat rack (bar on back, balls of feet on a plate, safeties set) — or single-leg with a dip belt",
-              "dose": "2 × 8",
+              "ex": "Single-leg standing calf raise, flat floor (no step)",
+              "dose": "2 × 12 per leg",
               "load": "RPE 8",
               "tempo": "3-0-3"
             },
@@ -876,13 +906,13 @@
         }
       ],
       "minimum": "Short on time (~24 min): Superset 1 × 3 rounds · RDL + seated calf × 2 · Nordic/ham curl × 1 + knee extension or ski hold × 1.",
-      "note": "Added Fri 27 Nov: leg extension 3 × 10, tempo 3-0-3, 90°→45°, start 80 lb; +5–10 lb when all sets of 10 are clean. Hevy has the full session."
+      "note": "PM, 3+ h after the AM run. Third set back after the reload. Calf raises from flat floor (no heel drop) for now."
     },
     {
       "date": "2026-12-10",
       "id": "S9",
       "session": "B",
-      "title": "S9 · Session B — RDL, landing and pull day",
+      "title": "S9 · Session B — RDL and pull day (2-set reload)",
       "minutes": "~39 min",
       "gate": "Knee rule: every set ≤3/10 at the knee. Over 3 → stop that exercise and step back (higher box, −20% load or shorter range). Progress load OR depth (never both) only if every set was ≤2/10 and tomorrow's stairs score is at or below baseline. Score the knee, not thigh soreness.",
       "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session.",
@@ -892,9 +922,9 @@
           "rest": "as needed — quality first",
           "items": [
             {
-              "ex": "Landing drills",
-              "dose": "P2 (add drop jump from 20–30 cm, 2 × 4). Stop when landings get sloppy",
-              "note": "Cue: knee over 2nd toe, hips back, quiet landing, stick 2 s"
+              "ex": "Single-leg balance (no landing yet)",
+              "dose": "2 × 30 s per leg",
+              "note": "Landing drills start next Session B"
             }
           ]
         },
@@ -904,20 +934,20 @@
           "items": [
             {
               "ex": "A1 · Back squat to parallel, lighter",
-              "dose": "3 × 3, fast up @ 195 lb",
+              "dose": "2 × 5 @ 150 lb",
               "load": "RPE 6–7, ~85–90% of Session A load",
               "tempo": "2-0-X, fast up",
               "note": "Two ramp sets first"
             },
             {
               "ex": "A2 · Pallof press (cable or band)",
-              "dose": "3 × 10 per side",
+              "dose": "2 × 10 per side",
               "load": "firm",
               "tempo": "2-s hold"
             },
             {
               "ex": "A3 · Pull-up, no straps (band-assisted if <5; add weight once 3 × 8 clean)",
-              "dose": "3 × 5–6",
+              "dose": "2 × 5–8",
               "load": "RPE 8",
               "tempo": "2-0-1"
             }
@@ -935,16 +965,16 @@
             },
             {
               "ex": "B2 · Dips (or DB incline press)",
-              "dose": "3 × 6–8",
+              "dose": "2 × 6–10",
               "load": "RPE 8",
               "tempo": "2-0-1"
             },
             {
-              "ex": "B3 · Standing barbell calf raise in the squat rack (bar on back, balls of feet on a plate, safeties set) — or single-leg with a dip belt",
-              "dose": "3 × 8",
+              "ex": "B3 · Single-leg standing calf raise from FLAT floor this week (no step)",
+              "dose": "2 × 12 per leg",
               "load": "RPE 8",
               "tempo": "3-0-3",
-              "note": "Heavy — Achilles work"
+              "note": "Over 2/10 → isometric hold 5 × 30–45 s"
             }
           ]
         },
@@ -954,9 +984,14 @@
           "items": [
             {
               "ex": "C1 · Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
-              "dose": "2 × 8",
+              "dose": "2 × 12",
               "load": "RPE 8",
               "tempo": "3-0-3"
+            },
+            {
+              "ex": "First Nordics: N2 band-assisted or partial range",
+              "dose": "1 × 3",
+              "tempo": "3–5-s lowering"
             },
             {
               "ex": "C2 · Copenhagen side plank, short lever (knee on bench)",
@@ -985,7 +1020,7 @@
         }
       ],
       "minimum": "Short on time (~24 min): landing 3 min · A1 + A3 × 2 · B1 + B3 × 2 · Copenhagen + cable crunch × 1.",
-      "note": "Added Fri 27 Nov: leg extension 3 × 10, tempo 3-0-3, 90°→45°, start 80 lb; +5–10 lb when all sets of 10 are clean. Hevy has the full session."
+      "note": "PM after the run. First B since the layoff, so 2 work sets."
     },
     {
       "date": "2026-12-15",
@@ -1002,11 +1037,11 @@
           "items": [
             {
               "ex": "Hop-and-hold",
-              "dose": "2 × 3 per leg"
+              "dose": "2 × 3 per leg, low and controlled (first landing work)"
             },
             {
               "ex": "Lateral bound to a stick",
-              "dose": "2 × 3 per side"
+              "dose": "2 × 3 per side, short distance"
             }
           ]
         },
@@ -1016,8 +1051,8 @@
           "items": [
             {
               "ex": "Back squat to parallel",
-              "dose": "3 × 5 @ ~205 lb",
-              "load": "RPE 7, ~10% below S8",
+              "dose": "3 × 5 @ ~175 lb",
+              "load": "RPE 7",
               "tempo": "3-1-X"
             },
             {
@@ -1076,7 +1111,7 @@
             },
             {
               "ex": "Standing barbell calf raise in the rack",
-              "dose": "2 × 10",
+              "dose": "2 × 10, flat floor (no heel drop) for now",
               "tempo": "3-0-3"
             }
           ]
