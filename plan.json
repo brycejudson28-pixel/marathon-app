@@ -18,7 +18,7 @@
     "phase": "Base · finals",
     "start": "2026-12-07",
     "end": "2026-12-13",
-    "target_mi": "≈40",
+    "target_mi": "≈39",
     "note": "Back on track after 2 missed days: easy today, threshold Wed if the gate passes, long run Sun. Missed runs aren't made up."
   },
   "days": [
@@ -50,16 +50,17 @@
     {
       "date": "2026-12-09",
       "type": "quality",
-      "title": "AM T2 · 4 × 1 mi at threshold",
-      "duration": "65 min",
-      "distance_mi": 8.0,
-      "pace": "6:50–7:00",
-      "hr": "168–176",
-      "detail": "Morning, before exams. PM (3+ h later): Lift S8 (A). Gate fails → 50 min easy (Glycerin 23) instead.",
+      "title": "AM T1 · 3 × 1 mi at threshold",
+      "duration": "60 min",
+      "distance_mi": 7.0,
+      "pace": "7:20–7:30",
+      "hr": "165–174",
+      "detail": "Morning, before exams. Run it by HR, not pace. PM (3+ h later): Lift S8 (A). Gate fails → 50 min easy (Glycerin 23) instead.",
       "purpose": "First threshold of the build",
       "steps": [
-        "2 mi easy",
-        "4 × 1 mi at ~7:00 (HR cap 176; over it by rep 2 → 7:05–7:10), 60 s jog",
+        "2.5 mi easy",
+        "3 × 1 mi at 7:20–7:30 (HR cap 176), 90 s jog",
+        "Optional 4th rep if everything feels 0/10 and HR stayed ≤172",
         "1.5 mi easy cool-down"
       ],
       "shoe": "yellow",
