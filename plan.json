@@ -50,12 +50,12 @@
     {
       "date": "2026-12-09",
       "type": "quality",
-      "title": "AM T1 · 3 × 1 mi at threshold",
+      "title": "T1 · 3 × 1 mi (done)",
       "duration": "60 min",
-      "distance_mi": 7.0,
-      "pace": "7:20–7:30",
+      "distance_mi": 7.12,
+      "pace": "7:25 / 7:31 / 7:35",
       "hr": "165–174",
-      "detail": "Morning, before exams. Run it by HR, not pace. PM (3+ h later): Lift S8 (A). Gate fails → 50 min easy (Glycerin 23) instead.",
+      "detail": "7.12 mi. Reps 7:25, 7:31, 7:35 at HR 163–167.",
       "purpose": "First threshold of the build",
       "steps": [
         "2.5 mi easy",
@@ -80,7 +80,7 @@
         "50 min easy, HR ≤145"
       ],
       "shoe": "glycerin",
-      "check": "10 single-leg heel raises + 10 hops each side. ≤2/10 → run. Stop if it goes over 2/10 or builds."
+      "check": "Morning check vs Wed morning: same or better → 50 min + lift (calf work as isometric holds only). Worse → 30–40 min easy, no calf work."
     },
     {
       "date": "2026-12-11",
@@ -137,7 +137,7 @@
     "target_mi": "≈27",
     "items": [
       "Mon 14 · 50 min easy (Glycerin 23)",
-      "Tue 15 · AM V1-lite: 5 × 800 m at 3:07–3:10 if Wed T2 was clean (Gray) · PM Lift S10 (ski final)",
+      "Tue 15 · AM T1: 3–4 × 1 mi at 7:20–7:30 (Yellow) · PM Lift S10 (ski final)",
       "Wed 16 · 45 min easy (Glycerin 23)",
       "Thu 17 · AM 8.5 mi easy, done 4+ h before the flight (Glycerin 23)",
       "Fri 18 – Sun 20 · ski, no running",
@@ -202,7 +202,7 @@
     "yellow": {
       "name": "Hyperion Max 3 Yellow",
       "color": "#E8C547",
-      "miles": 49.1,
+      "miles": 56.2,
       "retire": 375,
       "role": "Workouts, MP long runs"
     },
