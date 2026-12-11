@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08",
+  "updated": "2026-12-10",
   "race": {
     "name": "B&A Trail Marathon",
     "date": "2027-03-07",
@@ -68,19 +68,19 @@
     },
     {
       "date": "2026-12-10",
-      "type": "easy",
-      "title": "50 min easy",
-      "duration": "50 min",
-      "distance_mi": 5.7,
-      "pace": "8:45–9:00",
-      "hr": "≤145",
-      "detail": "PM: Lift S9 (B, 2-set reload).",
-      "purpose": "Easy aerobic",
+      "type": "rest",
+      "title": "No run · lift only (Ski 1)",
+      "duration": "—",
+      "distance_mi": 0,
+      "pace": "—",
+      "hr": "—",
+      "detail": "No run today, not made up. PM: Ski 1.",
+      "purpose": "Recovery + ski prep",
       "steps": [
-        "50 min easy, HR ≤145"
+        "Ski 1 lift (see Lift tab)"
       ],
-      "shoe": "glycerin",
-      "check": "Morning check vs Wed morning: same or better → 50 min + lift (calf work as isometric holds only). Worse → 30–40 min easy, no calf work."
+      "shoe": null,
+      "check": "Bodyweight heel drops only for now."
     },
     {
       "date": "2026-12-11",
@@ -90,13 +90,13 @@
       "distance_mi": 6.2,
       "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "No lifting Fri–Sun.",
+      "detail": "No lifting.",
       "purpose": "Easy aerobic",
       "steps": [
         "55 min easy, HR ≤145"
       ],
       "shoe": "glycerin",
-      "check": "10 single-leg heel raises + 10 hops each side. ≤2/10 → run. Stop if it goes over 2/10 or builds."
+      "check": "10 single-leg heel raises each side. ≤2/10 → 55 min. 3–4 → 30–40 min. 5+ or limp → no run."
     },
     {
       "date": "2026-12-12",
@@ -106,7 +106,7 @@
       "distance_mi": 5.2,
       "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "Strides: 6 × 20 s, relaxed, full recovery.",
+      "detail": "Strides only if the morning check is clean. Optional: 25-min upper + core, no legs.",
       "purpose": "Easy + leg speed",
       "steps": [
         "45 min easy, HR ≤145",
@@ -123,7 +123,7 @@
       "distance_mi": 8.0,
       "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "Easy all the way. Longest run since Harrisburg; a planned +15% step.",
+      "detail": "Easy all the way. PM, 3+ h later: Ski 2 lift.",
       "purpose": "Long run rebuild",
       "steps": [
         "8 mi easy, HR ≤145"
@@ -137,8 +137,8 @@
     "target_mi": "≈27",
     "items": [
       "Mon 14 · 50 min easy (Glycerin 23)",
-      "Tue 15 · AM T1: 3–4 × 1 mi at 7:20–7:30 (Yellow) · PM Lift S10 (ski final)",
-      "Wed 16 · 45 min easy (Glycerin 23)",
+      "Tue 15 · AM T1: 3–4 × 1 mi at 7:20–7:30 (Yellow) · PM Ski 3 lift (final)",
+      "Wed 16 · 45 min easy (Glycerin 23) · optional 15-min ski primer",
       "Thu 17 · AM 8.5 mi easy, done 4+ h before the flight (Glycerin 23)",
       "Fri 18 – Sun 20 · ski, no running",
       "Confirmed at the Sun 13 Dec weekly review"
@@ -911,124 +911,249 @@
     },
     {
       "date": "2026-12-10",
-      "id": "S9",
-      "session": "B",
-      "title": "S9 · Session B — RDL and pull day (2-set reload)",
-      "minutes": "~39 min",
+      "id": "Ski 1",
+      "session": "Ski",
+      "title": "Ski 1 · squat + eccentric",
+      "minutes": "~48 min",
+      "gate": "Knee rule: every set ≤3/10 at the knee. Over 3 → stop that exercise and step back (higher box, −20% load or shorter range). Progress load OR depth (never both) only if every set was ≤2/10 and tomorrow's stairs score is at or below baseline. Score the knee, not thigh soreness.",
+      "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session.",
+      "blocks": [
+        {
+          "name": "Primer · 4 min",
+          "rest": "15 s",
+          "items": [
+            {
+              "ex": "Band monster walks",
+              "dose": "1 round"
+            },
+            {
+              "ex": "Single-leg balance",
+              "dose": "2 × 30 s per leg",
+              "note": "Eyes closed once easy"
+            },
+            {
+              "ex": "Snap-down to a two-foot stick (no jump)",
+              "dose": "2 × 5",
+              "note": "Skip if the morning check isn't clean"
+            }
+          ]
+        },
+        {
+          "name": "Superset 1 · 14 min",
+          "rest": "75 s each",
+          "items": [
+            {
+              "ex": "A1 · Back squat to parallel",
+              "dose": "3 × 6 @ 175 lb",
+              "load": "RPE 7",
+              "tempo": "3-1-X",
+              "note": "Ramp: bar × 8, 115 × 5, 145 × 3. Set 1 RPE 8+ → stay at 165"
+            },
+            {
+              "ex": "A2 · Seated cable row",
+              "dose": "3 × 8 @ 170",
+              "load": "RPE 8",
+              "tempo": "2-1-1"
+            }
+          ]
+        },
+        {
+          "name": "Superset 2 · 10 min",
+          "rest": "40 s each",
+          "items": [
+            {
+              "ex": "B1 · RDL",
+              "dose": "3 × 6 @ 155 lb",
+              "load": "RPE 7",
+              "tempo": "3-0-1"
+            },
+            {
+              "ex": "B2 · Pallof press",
+              "dose": "2 × 10 per side",
+              "tempo": "2-s hold"
+            }
+          ]
+        },
+        {
+          "name": "Tri-set 3 · 10 min",
+          "rest": "20 s between",
+          "items": [
+            {
+              "ex": "C1 · Split squat, rear foot on floor",
+              "dose": "2 × 8 per leg, 20 lb total",
+              "load": "RPE 7",
+              "tempo": "3-s lowering"
+            },
+            {
+              "ex": "C2 · First Nordics, partial range (~45°)",
+              "dose": "1 × 3",
+              "tempo": "3–5-s lowering"
+            },
+            {
+              "ex": "C3 · Copenhagen side plank, short lever",
+              "dose": "2 × 20 s per side"
+            }
+          ]
+        },
+        {
+          "name": "Finisher · 10 min",
+          "rest": "20–30 s",
+          "items": [
+            {
+              "ex": "Ski hold: wall sit 90°",
+              "dose": "2 × 45 s"
+            },
+            {
+              "ex": "Knee extension 90°→45°",
+              "dose": "2 × 10 @ 80",
+              "tempo": "3-0-3"
+            },
+            {
+              "ex": "Cable crunch",
+              "dose": "2 × 12",
+              "load": "1–2 reps in reserve"
+            },
+            {
+              "ex": "Bodyweight eccentric heel drop, straight knee (no weight)",
+              "dose": "2 × 15 per leg",
+              "tempo": "up on both, down on one over 3 s",
+              "note": "Off a step. Bodyweight only for now"
+            },
+            {
+              "ex": "Bodyweight eccentric heel drop, bent knee ~30°",
+              "dose": "2 × 15 per leg",
+              "tempo": "3-s lowering"
+            }
+          ]
+        }
+      ],
+      "minimum": "Short on time: superset 1 × 3 · RDL × 2 · Nordic × 1 · ski hold × 1 · heel drops.",
+      "note": "PM, lift-only day. 4th bout since 18 Nov, 7 days since the last: moderate, nothing near failure."
+    },
+    {
+      "date": "2026-12-13",
+      "id": "Ski 2",
+      "session": "Ski",
+      "title": "Ski 2 · after the long run",
+      "minutes": "~45 min",
       "gate": "Knee rule: every set ≤3/10 at the knee. Over 3 → stop that exercise and step back (higher box, −20% load or shorter range). Progress load OR depth (never both) only if every set was ≤2/10 and tomorrow's stairs score is at or below baseline. Score the knee, not thigh soreness.",
       "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session.",
       "blocks": [
         {
           "name": "Landing · 5 min",
-          "rest": "as needed — quality first",
+          "rest": "as needed",
           "items": [
             {
-              "ex": "Single-leg balance (no landing yet)",
-              "dose": "2 × 30 s per leg",
-              "note": "Landing drills start next Session B"
+              "ex": "Single-leg balance",
+              "dose": "2 × 30 s per leg"
+            },
+            {
+              "ex": "Snap-down to a stick",
+              "dose": "2 × 5"
+            },
+            {
+              "ex": "Two-foot drop landing off a 6–8\" step, stick 2 s",
+              "dose": "2 × 4",
+              "note": "Only if the morning check is clean. No single-leg hops for now"
             }
           ]
         },
         {
-          "name": "Tri-set 1 · 12 min",
-          "rest": "30 s → A2 · 30 s → A3 · 45 s → A1",
+          "name": "Superset 1 · 14 min",
+          "rest": "75 s each",
           "items": [
             {
-              "ex": "A1 · Back squat to parallel, lighter",
-              "dose": "2 × 5 @ 150 lb",
-              "load": "RPE 6–7, ~85–90% of Session A load",
-              "tempo": "2-0-X, fast up",
-              "note": "Two ramp sets first"
+              "ex": "A1 · Back squat to parallel",
+              "dose": "3 × 5 @ 185 lb",
+              "load": "RPE 7–8",
+              "tempo": "3-1-X",
+              "note": "175 if Thu was RPE 8+ or soreness ≥4/10"
             },
             {
-              "ex": "A2 · Pallof press (cable or band)",
-              "dose": "2 × 10 per side",
-              "load": "firm",
-              "tempo": "2-s hold"
-            },
-            {
-              "ex": "A3 · Pull-up, no straps (band-assisted if <5; add weight once 3 × 8 clean)",
-              "dose": "2 × 5–8",
-              "load": "RPE 8",
-              "tempo": "2-0-1"
+              "ex": "A2 · Seated cable row",
+              "dose": "3 × 8 @ 170–180",
+              "load": "RPE 8"
             }
           ]
         },
         {
-          "name": "Tri-set 2 · 12 min",
-          "rest": "20 s → B2 · 20 s → B3 · 45 s → B1",
+          "name": "Superset 2 · 7 min",
+          "rest": "40 s each",
           "items": [
             {
-              "ex": "B1 · Single-leg RDL, DB in opposite hand (or B-stance RDL)",
-              "dose": "2 × 8 per side",
+              "ex": "B1 · RDL",
+              "dose": "2 × 6 @ 160 lb",
+              "load": "RPE 7",
+              "tempo": "3-0-1"
+            },
+            {
+              "ex": "B2 · Pallof press",
+              "dose": "2 × 10 per side"
+            }
+          ]
+        },
+        {
+          "name": "Tri-set 3 · 10 min",
+          "rest": "20 s between",
+          "items": [
+            {
+              "ex": "C1 · Bulgarian split squat (first)",
+              "dose": "2 × 6 per leg, bodyweight or 20 lb total",
               "load": "RPE 7",
               "tempo": "3-s lowering"
             },
             {
-              "ex": "B2 · Dips (or DB incline press)",
-              "dose": "2 × 6–10",
-              "load": "RPE 8",
-              "tempo": "2-0-1"
+              "ex": "C2 · Nordic, partial or band",
+              "dose": "2 × 3",
+              "tempo": "3–5-s lowering"
             },
             {
-              "ex": "B3 · Single-leg standing calf raise from FLAT floor this week (no step)",
-              "dose": "2 × 12 per leg",
-              "load": "RPE 8",
-              "tempo": "3-0-3",
-              "note": "Over 2/10 → isometric hold 5 × 30–45 s"
+              "ex": "C3 · Copenhagen, short lever",
+              "dose": "2 × 25 s per side"
             }
           ]
         },
         {
-          "name": "Circuit 3 · 10 min",
-          "rest": "move straight through; 30 s after each round",
+          "name": "Finisher · 9 min",
+          "rest": "20–30 s",
           "items": [
             {
-              "ex": "C1 · Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
-              "dose": "2 × 12",
-              "load": "RPE 8",
-              "tempo": "3-0-3"
+              "ex": "Lateral lunge (first)",
+              "dose": "2 × 6 per side",
+              "load": "bodyweight or 25-lb goblet",
+              "tempo": "3-s lowering"
             },
             {
-              "ex": "First Nordics: N2 band-assisted or partial range",
-              "dose": "1 × 3",
-              "tempo": "3–5-s lowering"
+              "ex": "Ski hold: wall sit 90°",
+              "dose": "2 × 60 s"
             },
             {
-              "ex": "C2 · Copenhagen side plank, short lever (knee on bench)",
-              "dose": "2 × 20–30 s per side",
-              "tempo": "hold",
-              "note": "Long lever (ankle) once 2 × 30 s is easy"
+              "ex": "Cable crunch",
+              "dose": "2 × 10–15"
             },
             {
-              "ex": "C3 · Cable crunch (or weighted decline sit-up)",
-              "dose": "2 × 10–15",
-              "load": "1–2 reps in reserve",
-              "tempo": "2-1-2"
+              "ex": "Bodyweight eccentric heel drop, straight knee (no weight)",
+              "dose": "2 × 15 per leg",
+              "tempo": "up on both, down on one over 3 s",
+              "note": "Off a step. Bodyweight only for now"
             },
             {
-              "ex": "C4 · Side plank",
-              "dose": "2 × 30–45 s per side",
-              "tempo": "hold",
-              "note": "Every 2nd Session B: swap the last round for a forearm plank to ~2:30–3:00 (PRT)"
-            },
-            {
-              "ex": "C5 · Grip: dead hang from the pull-up bar",
-              "dose": "2 × max (to 60 s), then add a DB between the feet",
-              "note": "Last thing in the session"
+              "ex": "Bodyweight eccentric heel drop, bent knee ~30°",
+              "dose": "2 × 15 per leg",
+              "tempo": "3-s lowering"
             }
           ]
         }
       ],
-      "minimum": "Short on time (~24 min): landing 3 min · A1 + A3 × 2 · B1 + B3 × 2 · Copenhagen + cable crunch × 1.",
-      "note": "PM after the run. First B since the layoff, so 2 work sets."
+      "minimum": "Short on time: squat/row × 3 · BSS + Nordic × 2 · ski hold × 2.",
+      "note": "≥3 h after the long run. ~38 h before Tue T1 (ambitious placement); if Tuesday's legs feel flat, run T1 by HR."
     },
     {
       "date": "2026-12-15",
-      "id": "S10",
-      "session": "S",
-      "title": "S10 · Session S — ski final",
-      "minutes": "~32 min",
+      "id": "Ski 3",
+      "session": "Ski",
+      "title": "Ski 3 · final before the trip",
+      "minutes": "~30 min",
       "gate": "Knee rule: every set ≤3/10 at the knee. Over 3 → stop that exercise and step back (higher box, −20% load or shorter range). Progress load OR depth (never both) only if every set was ≤2/10 and tomorrow's stairs score is at or below baseline. Score the knee, not thigh soreness.",
       "squat": "Back squat to parallel, straight load progression (no box). Loads are targets: top set above target RPE → hold the load; any set >2/10 at the knee → no increase; >3/10 → −20% for the rest of the session.",
       "blocks": [
@@ -1037,89 +1162,89 @@
           "rest": "as needed",
           "items": [
             {
-              "ex": "Hop-and-hold",
-              "dose": "2 × 3 per leg, low and controlled (first landing work)"
+              "ex": "Single-leg balance",
+              "dose": "2 × 30 s per leg"
             },
             {
-              "ex": "Lateral bound to a stick",
-              "dose": "2 × 3 per side, short distance"
+              "ex": "Snap-down to a stick",
+              "dose": "2 × 5"
             }
           ]
         },
         {
-          "name": "Superset 1 · 10 min",
+          "name": "Superset 1 · 9 min",
           "rest": "75 s each",
           "items": [
             {
               "ex": "Back squat to parallel",
-              "dose": "3 × 5 @ ~175 lb",
+              "dose": "3 × 4 @ 170 lb",
               "load": "RPE 7",
               "tempo": "3-1-X"
             },
             {
-              "ex": "Row",
-              "dose": "2 × 8",
-              "load": "RPE 7"
+              "ex": "Seated cable row",
+              "dose": "2 × 8"
             }
           ]
         },
         {
-          "name": "Superset 2 · 7 min",
-          "rest": "60 s each",
+          "name": "Superset 2 · 5 min",
+          "rest": "40 s each",
           "items": [
             {
               "ex": "RDL",
-              "dose": "2 × 6",
-              "load": "RPE 7",
-              "tempo": "3-0-1"
+              "dose": "2 × 5 @ 150 lb",
+              "load": "RPE 6–7"
             },
             {
-              "ex": "Bench press",
-              "dose": "2 × 6",
-              "load": "RPE 7"
+              "ex": "Pallof press",
+              "dose": "2 × 10 per side"
             }
           ]
         },
         {
-          "name": "Tri-set 3 · 8 min",
-          "rest": "20 s between, 45 s after round",
+          "name": "Tri-set 3 · 7 min",
+          "rest": "20 s between",
           "items": [
             {
               "ex": "Bulgarian split squat",
-              "dose": "2 × 6 per leg",
-              "load": "RPE 7",
+              "dose": "2 × 5 per leg, same load as Sun",
               "tempo": "3-s lowering"
             },
             {
-              "ex": "Nordic",
-              "dose": "1 × 4"
+              "ex": "Lateral lunge",
+              "dose": "1 × 6 per side"
             },
             {
-              "ex": "Bent-knee single-leg DB calf raise (knee ~30–40° bent, soleus)",
-              "dose": "2 × 10",
-              "load": "RPE 8",
-              "tempo": "3-0-3"
+              "ex": "Nordic",
+              "dose": "1 × 3"
             }
           ]
         },
         {
-          "name": "Finish · 4 min",
+          "name": "Finish · 5 min",
           "rest": "30 s",
           "items": [
             {
-              "ex": "Ski hold (wall sit)",
+              "ex": "Ski hold: wall sit 90°",
               "dose": "2 × 60 s"
             },
             {
-              "ex": "Standing barbell calf raise in the rack",
-              "dose": "2 × 10, flat floor (no heel drop) for now",
-              "tempo": "3-0-3"
+              "ex": "Bodyweight eccentric heel drop, straight knee (no weight)",
+              "dose": "2 × 15 per leg",
+              "tempo": "up on both, down on one over 3 s",
+              "note": "Off a step. Bodyweight only for now"
+            },
+            {
+              "ex": "Bodyweight eccentric heel drop, bent knee ~30°",
+              "dose": "2 × 15 per leg",
+              "tempo": "3-s lowering"
             }
           ]
         }
       ],
-      "minimum": "Nothing new, no personal bests in depth or load. ~60–70% of the last session's volume.",
-      "note": "Last eccentric bout before skiing Fri 18 Dec. After the AM run (finals)."
+      "minimum": "Squat/row × 3 · BSS × 2 · ski hold × 2.",
+      "note": "PM after T1. Nothing new or maximal: 3 days before ski day 1."
     }
   ],
   "lift_rules": [
