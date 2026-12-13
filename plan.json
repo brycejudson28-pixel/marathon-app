@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-10",
+  "updated": "2026-12-13",
   "race": {
     "name": "B&A Trail Marathon",
     "date": "2027-03-07",
@@ -18,8 +18,8 @@
     "phase": "Base · finals",
     "start": "2026-12-07",
     "end": "2026-12-13",
-    "target_mi": "≈39",
-    "note": "Back on track after 2 missed days: easy today, threshold Wed if the gate passes, long run Sun. Missed runs aren't made up."
+    "target_mi": "≈28",
+    "note": "Sat missed (Army-Navy), not made up. Long run today as planned."
   },
   "days": [
     {
@@ -85,12 +85,12 @@
     {
       "date": "2026-12-11",
       "type": "easy",
-      "title": "55 min easy",
+      "title": "55 min easy (done)",
       "duration": "55 min",
-      "distance_mi": 6.2,
-      "pace": "8:45–9:00",
+      "distance_mi": 6.38,
+      "pace": "8:52",
       "hr": "≤145",
-      "detail": "No lifting.",
+      "detail": "6.38 mi at 8:52/mi.",
       "purpose": "Easy aerobic",
       "steps": [
         "55 min easy, HR ≤145"
@@ -100,20 +100,17 @@
     },
     {
       "date": "2026-12-12",
-      "type": "easy",
-      "title": "45 min easy + 6 strides",
-      "duration": "45 min",
-      "distance_mi": 5.2,
-      "pace": "8:45–9:00",
-      "hr": "≤145",
-      "detail": "Strides only if the morning check is clean. Optional: 25-min upper + core, no legs.",
-      "purpose": "Easy + leg speed",
-      "steps": [
-        "45 min easy, HR ≤145",
-        "6 × 20 s strides"
-      ],
-      "shoe": "gray",
-      "check": "10 single-leg heel raises + 10 hops each side. ≤2/10 → run. Stop if it goes over 2/10 or builds."
+      "type": "rest",
+      "title": "Missed (Army-Navy game)",
+      "duration": "—",
+      "distance_mi": 0,
+      "pace": "—",
+      "hr": "—",
+      "detail": "Not made up. No extra miles added to Sunday.",
+      "purpose": "—",
+      "steps": [],
+      "shoe": null,
+      "check": ""
     },
     {
       "date": "2026-12-13",
