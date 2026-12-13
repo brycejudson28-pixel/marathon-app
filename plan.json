@@ -18,8 +18,8 @@
     "phase": "Base · finals",
     "start": "2026-12-07",
     "end": "2026-12-13",
-    "target_mi": "≈28",
-    "note": "Sat missed (Army-Navy), not made up. Long run today as planned."
+    "target_mi": "29.1",
+    "note": "Sat missed (Army-Navy), not made up. Long run went 9.06 mi."
   },
   "days": [
     {
@@ -115,12 +115,12 @@
     {
       "date": "2026-12-13",
       "type": "long",
-      "title": "Long · 8 mi easy",
+      "title": "Long · 9.06 mi (done)",
       "duration": "72 min",
-      "distance_mi": 8.0,
-      "pace": "8:45–9:00",
+      "distance_mi": 9.06,
+      "pace": "8:42",
       "hr": "≤145",
-      "detail": "Easy all the way. PM, 3+ h later: Ski 2 lift.",
+      "detail": "9.06 mi at 8:42/mi. Planned 8.0.",
       "purpose": "Long run rebuild",
       "steps": [
         "8 mi easy, HR ≤145"
