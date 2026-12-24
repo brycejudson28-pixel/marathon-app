@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17",
+  "updated": "2026-12-24",
   "race": {
     "name": "B&A Trail Marathon",
     "date": "2027-03-07",
@@ -14,128 +14,133 @@
   },
   "plan_weeks": 17,
   "week": {
-    "n": 6,
-    "phase": "Base · finals + ski",
-    "start": "2026-12-14",
-    "end": "2026-12-20",
-    "target_mi": "7.5",
-    "note": "Mon–Tue missed (finals). Thu cut short. Ski Fri–Sun."
+    "n": 7,
+    "phase": "Return · leave",
+    "start": "2026-12-21",
+    "end": "2026-12-27",
+    "target_mi": "≈29",
+    "note": "Back from ski. Easy only this week; long run capped at 9.0."
   },
   "days": [
     {
-      "date": "2026-12-14",
+      "date": "2026-12-21",
       "type": "rest",
-      "title": "Missed (finals) · Ski 3 lift done",
+      "title": "Ski · no run",
       "duration": "—",
       "distance_mi": 0,
       "pace": "—",
       "hr": "—",
-      "detail": "Run missed for finals. Ski 3 lift done (squat 3 × 6 @ 185).",
-      "purpose": "Not made up (B1)",
+      "detail": "Ski day.",
+      "purpose": "Ski",
       "steps": [],
       "shoe": null
     },
     {
-      "date": "2026-12-15",
+      "date": "2026-12-22",
       "type": "rest",
-      "title": "Missed (finals) · T1 dropped",
+      "title": "Ski · fly home",
       "duration": "—",
       "distance_mi": 0,
       "pace": "—",
       "hr": "—",
-      "detail": "T1 missed. Dropped, not moved: no easy day before Thu's 8.5 and Friday's skiing (B2).",
-      "purpose": "Not made up (B2)",
+      "detail": "Travel day.",
+      "purpose": "Ski",
       "steps": [],
       "shoe": null
     },
     {
-      "date": "2026-12-16",
+      "date": "2026-12-23",
       "type": "easy",
-      "title": "45–50 min easy (done)",
-      "duration": "45–50 min",
-      "distance_mi": 5.27,
-      "pace": "9:06",
+      "title": "First run back (done)",
+      "duration": "36 min",
+      "distance_mi": 4.05,
+      "pace": "8:54",
       "hr": "≤145",
-      "detail": "5.27 mi at 9:06/mi with strides.",
-      "purpose": "Keep the rhythm before the trip",
+      "detail": "4.05 mi at 8:54/mi in Hudson.",
+      "purpose": "Return",
+      "steps": [],
+      "shoe": "glycerin"
+    },
+    {
+      "date": "2026-12-24",
+      "type": "easy",
+      "title": "45 min easy",
+      "duration": "45 min",
+      "distance_mi": 5.0,
+      "pace": "8:45–9:00",
+      "hr": "≤145",
+      "detail": "Flat. No strides yet.",
+      "purpose": "Rebuild the rhythm",
       "steps": [
-        "45–50 min easy, HR ≤145",
+        "45 min easy, HR ≤145"
+      ],
+      "shoe": "glycerin",
+      "check": "Morning check first (heel raises + hops). Clean → run."
+    },
+    {
+      "date": "2026-12-25",
+      "type": "easy",
+      "title": "50 min easy",
+      "duration": "50 min",
+      "distance_mi": 5.7,
+      "pace": "8:45–9:00",
+      "hr": "≤145",
+      "detail": "Christmas: skip it if the day gets taken.",
+      "purpose": "Easy volume",
+      "steps": [
+        "50 min easy, HR ≤145"
+      ],
+      "shoe": "glycerin",
+      "check": "Morning check first (heel raises + hops). Clean → run."
+    },
+    {
+      "date": "2026-12-26",
+      "type": "easy",
+      "title": "45 min easy + strides · lift",
+      "duration": "45 min",
+      "distance_mi": 5.2,
+      "pace": "8:45–9:00",
+      "hr": "≤145",
+      "detail": "PM: first lift back (Ski 1 routine, 2 sets: squat 2 × 6 @ 165, RDL 2 × 6 @ 145; no Nordics or landings).",
+      "purpose": "Easy volume + strength",
+      "steps": [
+        "45 min easy, HR ≤145",
         "4 × 20 s strides, full recovery"
       ],
       "shoe": "glycerin",
       "check": "Morning check first (heel raises + hops). Clean → run."
     },
     {
-      "date": "2026-12-17",
-      "type": "easy",
-      "title": "Cut short at 2.24 mi",
-      "duration": "20 min",
-      "distance_mi": 2.24,
-      "pace": "8:52",
+      "date": "2026-12-27",
+      "type": "long",
+      "title": "Long · 9.0 mi easy",
+      "duration": "80 min",
+      "distance_mi": 9.0,
+      "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "Planned 8.5. Stopped early. Not made up.",
-      "purpose": "Travel day",
+      "detail": "Capped at 9.06, the pre-trip longest.",
+      "purpose": "Long run rebuild",
       "steps": [
-        "8.5 mi easy, HR ≤145"
+        "9.0 mi easy, HR ≤145"
       ],
       "shoe": "glycerin",
       "check": "Morning check first (heel raises + hops). Clean → run."
-    },
-    {
-      "date": "2026-12-18",
-      "type": "rest",
-      "title": "Ski day 1 · no run",
-      "duration": "—",
-      "distance_mi": 0,
-      "pace": "—",
-      "hr": "—",
-      "detail": "Moderate day, off the hill by ~3 PM.",
-      "purpose": "Ski",
-      "steps": [],
-      "shoe": null
-    },
-    {
-      "date": "2026-12-19",
-      "type": "rest",
-      "title": "Ski day 2 · no run",
-      "duration": "—",
-      "distance_mi": 0,
-      "pace": "—",
-      "hr": "—",
-      "detail": "No run.",
-      "purpose": "Ski",
-      "steps": [],
-      "shoe": null
-    },
-    {
-      "date": "2026-12-20",
-      "type": "rest",
-      "title": "Ski day 3 · no run",
-      "duration": "—",
-      "distance_mi": 0,
-      "pace": "—",
-      "hr": "—",
-      "detail": "Easy first hour, then build.",
-      "purpose": "Ski",
-      "steps": [],
-      "shoe": null
     }
   ],
   "next_week": {
-    "label": "Week 7 · Mon 21 – Sun 27 Dec (ski → home)",
-    "target_mi": "replan",
+    "label": "Week 8 · Mon 28 Dec – Sun 3 Jan (leave)",
+    "target_mi": "≈46",
     "items": [
-      "Mon 21 · ski, no run",
-      "Tue 22 · ski half day, fly home",
-      "Wed 23 · 30–40 min easy, flat, if the morning check is clean (Glycerin 23)",
-      "Rest of the week set by the replan"
+      "Mon 28 · 45 min easy + 4 strides (Glycerin 23)",
+      "Tue 29 · T1: 3 × 1 mi at 7:20–7:30 (Yellow) · PM lift",
+      "Wed 30 · 10.0 mi easy (Glycerin 23)",
+      "Thu 31 · 35 min easy or off (Glycerin 23)",
+      "Fri 1 Jan · 1.5-mi time trial, if Tue went clean (Yellow) · PM lift",
+      "Sat 2 · 35 min easy (Glycerin 23)",
+      "Sun 3 · Long 11.5 mi easy (Glycerin 23)"
     ]
   },
   "weekly_miles": [
-    {
-      "week_of": "2026-10-05",
-      "mi": 28.6
-    },
     {
       "week_of": "2026-10-12",
       "mi": 57.4
@@ -171,6 +176,10 @@
     {
       "week_of": "2026-12-07",
       "mi": 29.1
+    },
+    {
+      "week_of": "2026-12-14",
+      "mi": 7.5
     }
   ],
   "target_band": [
@@ -192,7 +201,7 @@
     "glycerin": {
       "name": "Glycerin 23",
       "color": "#FAF9F5",
-      "miles": 222.2,
+      "miles": 226.3,
       "retire": 475,
       "role": "Easy, easy long runs"
     },
