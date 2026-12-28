@@ -4,19 +4,23 @@
 //   node tools/vet.mjs --lat 41.24 --lon -81.44 --miles 5 --workout easy --date 2026-12-30 --start 09:00 --pace 9:00 \
 //     --out /tmp/vet [--shape loop] [--map private.bin.gz] [--prefs prefs.json] [--count 10] [--finalists 3]
 //
+// --allow-repeats keeps routes that fail only the repeats check, for places with few safe roads. Say so when you recommend one.
+// --roads-only leaves out paths, tracks and busy roads, for places where trails on the map do not exist on the ground.
+//
 // Writes to --out: vet.json, and for each finalist (A, B, C) a GPX file and sheet-A.jpg, which holds the route map
 // and aerial photos of every flagged spot. Prints a summary. All of it shows where a run starts: never commit it.
 import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
-import { MILE, SHAPES, DEFAULT_SHAPE, WORKOUTS, covers, decodePolyline, edgesNear, findRoutes, metres, toGPX, turnCues } from '../routes/engine.js';
+import { KIND, MILE, SHAPES, isBusy, DEFAULT_SHAPE, WORKOUTS, covers, decodePolyline, edgesNear, findRoutes, metres, toGPX, turnCues } from '../routes/engine.js';
 import { checkRoute, sunset } from '../routes/checks.js';
 import { loadPack, packFor } from './packs.mjs';
 import { drawRoutes } from './draw.mjs';
 
 // Join each value to its name first, because parseArgs takes a bare negative longitude for another option.
-const args = process.argv.slice(2).reduce((all, a) => /^--\w+$/.test(all.at(-1)) ? [...all.slice(0, -1), `${all.at(-1)}=${a}`] : [...all, a], []);
+const switches = new Set(process.argv.filter(a => a === '--allow-repeats' || a === '--roads-only'));
+const args = process.argv.slice(2).filter(a => !switches.has(a)).reduce((all, a) => /^--\w+$/.test(all.at(-1)) ? [...all.slice(0, -1), `${all.at(-1)}=${a}`] : [...all, a], []);
 const { values: arg } = parseArgs({ args, options: Object.fromEntries(
   ['lat', 'lon', 'miles', 'workout', 'shape', 'date', 'start', 'pace', 'map', 'prefs', 'count', 'finalists', 'out'].map(k => [k, { type: 'string' }])) });
 const need = k => { if (!arg[k]) { console.error(`Missing --${k}`); process.exit(2); } return arg[k]; };
@@ -145,13 +149,15 @@ async function render(pages) {
 const pack = arg.map ? loadPack(arg.map) : packFor(lat, lon);
 if (!covers(pack, lat, lon)) { console.error('That map does not cover this start.'); process.exit(2); }
 const rules = preferences(pack, arg.prefs), day = await theDay();
+if (switches.has('--roads-only')) for (let e = 0; e < pack.edges; e++) if (pack.kind[e] <= KIND.TRACK && pack.kind[e] !== KIND.SIDEWALK && pack.kind[e] !== KIND.CROSSWALK || isBusy(pack.kind[e], pack.flags[e])) rules.avoid.add(e);
+const passes = r => checkRoute(r, options).checks.every(c => c.pass || c.name === 'Repeats' && switches.has('--allow-repeats'));
 const options = { avoid: rules.avoid, finish: day.finish, sunset: day.sunset };
 const wanted = arg.shape || DEFAULT_SHAPE[workout], finalists = +(arg.finalists || 3);
 let routes = [], tried = [];
 for (const shape of [wanted, ...Object.keys(SHAPES).filter(s => s !== wanted)]) {
   if (routes.length >= finalists) break;
   tried.push(shape);
-  routes.push(...findRoutes(pack, { lat, lon, miles, workout, shape, count: +(arg.count || 10), ...rules, accept: r => checkRoute(r, options).pass }));
+  routes.push(...findRoutes(pack, { lat, lon, miles, workout, shape, count: +(arg.count || 10), ...rules, accept: passes }));
 }
 
 const time = d => d.toLocaleTimeString('en-US', { timeZone: day.zone, hour: 'numeric', minute: '2-digit' });
@@ -169,6 +175,7 @@ for (const [i, r] of routes.entries()) {
   if (i >= finalists) continue;
   console.log(`\n${letter}  ${SHAPES[r.shape]}, ${r.miles.toFixed(2)} mi, ${feet} ft climb, ${Math.round(r.repeat * 100)}% repeated, ${r.crossings.length} busy crossings, ${Math.round(r.share.known * 100)}% run before`);
   console.log(`   ${streets.slice(0, 12).join(', ')}`);
+  for (const c of check.checks) if (!c.pass) console.log(`   ALLOWED: ${c.name}, ${c.detail}`);
   for (const l of [...check.look, ...closures.map(c => 'CLOSURE: ' + c)]) console.log(`   LOOK: ${l}`);
 }
 writeFileSync(`${out}/vet.json`, JSON.stringify({ lat, lon, miles, workout, date: arg.date, start: arg.start, weather: day.hours, alerts: day.alerts, missing: day.missing, routes: results }));
