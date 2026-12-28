@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "race": {
     "name": "B&A Trail Marathon",
     "date": "2027-03-07",
@@ -14,63 +14,40 @@
   },
   "plan_weeks": 17,
   "week": {
-    "n": 7,
-    "phase": "Return · leave",
-    "start": "2026-12-21",
-    "end": "2026-12-27",
-    "target_mi": "≈21",
-    "note": "Back from ski. Easy only. Sunday long run moves to Monday."
+    "n": 8,
+    "phase": "Build · leave",
+    "start": "2026-12-28",
+    "end": "2027-01-03",
+    "target_mi": "≈43",
+    "note": "Sunday's long run moved to today. T1 moved to Wed. Long run Sun 10.0."
   },
   "days": [
     {
-      "date": "2026-12-21",
-      "type": "rest",
-      "title": "Ski · no run",
-      "duration": "—",
-      "distance_mi": 0,
-      "pace": "—",
-      "hr": "—",
-      "detail": "Ski day.",
-      "purpose": "Ski",
-      "steps": [],
-      "shoe": null
-    },
-    {
-      "date": "2026-12-22",
-      "type": "rest",
-      "title": "Ski · fly home",
-      "duration": "—",
-      "distance_mi": 0,
-      "pace": "—",
-      "hr": "—",
-      "detail": "Travel day.",
-      "purpose": "Ski",
-      "steps": [],
-      "shoe": null
-    },
-    {
-      "date": "2026-12-23",
-      "type": "easy",
-      "title": "First run back (done)",
-      "duration": "36 min",
-      "distance_mi": 4.05,
-      "pace": "8:54",
+      "date": "2026-12-28",
+      "type": "long",
+      "title": "Long · 9.0 mi easy",
+      "duration": "80 min",
+      "distance_mi": 9.0,
+      "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "4.05 mi at 8:54/mi in Hudson.",
-      "purpose": "Return",
-      "steps": [],
-      "shoe": "glycerin"
+      "detail": "Moved from Sunday.",
+      "purpose": "Long run rebuild",
+      "steps": [
+        "9.0 mi easy, HR ≤145"
+      ],
+      "shoe": "glycerin",
+      "check": "Morning check first (heel raises + hops). Clean → run."
     },
     {
-      "date": "2026-12-24",
+      "date": "2026-12-29",
       "type": "easy",
-      "title": "45 min easy (done)",
+      "title": "45 min easy",
       "duration": "45 min",
-      "distance_mi": 4.66,
-      "pace": "8:32",
+      "distance_mi": 5.0,
+      "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "4.66 mi at 8:32/mi.",
-      "purpose": "Rebuild the rhythm",
+      "detail": "Flat if possible.",
+      "purpose": "Recovery",
       "steps": [
         "45 min easy, HR ≤145"
       ],
@@ -78,73 +55,103 @@
       "check": "Morning check first (heel raises + hops). Clean → run."
     },
     {
-      "date": "2026-12-25",
-      "type": "easy",
-      "title": "50 min easy (done)",
-      "duration": "50 min",
-      "distance_mi": 6.04,
-      "pace": "9:06",
-      "hr": "≤145",
-      "detail": "6.04 mi at 9:06/mi.",
-      "purpose": "Easy volume",
+      "date": "2026-12-30",
+      "type": "quality",
+      "title": "T1 · 3 × 1 mi · lift",
+      "duration": "60 min",
+      "distance_mi": 7.0,
+      "pace": "7:20–7:30 reps",
+      "hr": "165–174 reps, cap 176",
+      "detail": "Moved from Tue. Lap every rep; if it doesn't feel clean in a rep, finish easy. PM: first lift back (Return A, 2 sets: squat 165, RDL 145).",
+      "purpose": "Threshold",
       "steps": [
-        "50 min easy, HR ≤145"
+        "2.5 mi easy",
+        "3 × (1 mi at 7:20–7:30, 90 s jog)",
+        "Cool-down to 7 mi"
       ],
-      "shoe": "glycerin",
+      "shoe": "yellow",
       "check": "Morning check first (heel raises + hops). Clean → run."
     },
     {
-      "date": "2026-12-26",
+      "date": "2026-12-31",
       "type": "easy",
-      "title": "45 min easy + strides (done)",
-      "duration": "45 min",
-      "distance_mi": 5.13,
-      "pace": "9:00",
-      "hr": "≤145",
-      "detail": "5.13 mi at 9:00/mi with strides.",
-      "purpose": "Easy volume + strength",
-      "steps": [
-        "45 min easy, HR ≤145",
-        "4 × 20 s strides, full recovery"
-      ],
-      "shoe": "glycerin",
-      "check": "Morning check first (heel raises + hops). Clean → run."
-    },
-    {
-      "date": "2026-12-27",
-      "type": "easy",
-      "title": "Optional ≤30 min easy",
-      "duration": "≤30 min",
-      "distance_mi": 0,
+      "title": "35 min easy",
+      "duration": "35 min",
+      "distance_mi": 4.0,
       "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "Long run moved to Monday. Run up to 30 min easy only if it fits.",
-      "purpose": "Optional",
+      "detail": "",
+      "purpose": "Recovery",
       "steps": [
-        "Up to 30 min easy, HR ≤145"
+        "35 min easy, HR ≤145"
+      ],
+      "shoe": "glycerin",
+      "check": "Morning check first (heel raises + hops). Clean → run."
+    },
+    {
+      "date": "2027-01-01",
+      "type": "quality",
+      "title": "1.5-mi time trial",
+      "duration": "45 min",
+      "distance_mi": 4.5,
+      "pace": "all-out",
+      "hr": "—",
+      "detail": "Only if Wednesday went clean and Thu/Fri mornings are clean. Otherwise 40 min easy + 6 strides; TT moves to Sat 9 Jan. Flat, measured course.",
+      "purpose": "PRT checkpoint",
+      "steps": [
+        "2 mi easy + 4 strides",
+        "1.5 mi all-out",
+        "1 mi cool-down"
+      ],
+      "shoe": "yellow",
+      "check": "Morning check first (heel raises + hops). Clean → run."
+    },
+    {
+      "date": "2027-01-02",
+      "type": "easy",
+      "title": "35 min easy",
+      "duration": "35 min",
+      "distance_mi": 4.0,
+      "pace": "8:45–9:00",
+      "hr": "≤145",
+      "detail": "Lift #2 today or Fri PM (3 sets if Wed soreness ≤3/10).",
+      "purpose": "Recovery",
+      "steps": [
+        "35 min easy, HR ≤145"
+      ],
+      "shoe": "glycerin",
+      "check": "Morning check first (heel raises + hops). Clean → run."
+    },
+    {
+      "date": "2027-01-03",
+      "type": "long",
+      "title": "Long · 10.0 mi easy",
+      "duration": "90 min",
+      "distance_mi": 10.0,
+      "pace": "8:45–9:00",
+      "hr": "≤145",
+      "detail": "New longest (+10%).",
+      "purpose": "Long run rebuild",
+      "steps": [
+        "10.0 mi easy, HR ≤145"
       ],
       "shoe": "glycerin",
       "check": "Morning check first (heel raises + hops). Clean → run."
     }
   ],
   "next_week": {
-    "label": "Week 8 · Mon 28 Dec – Sun 3 Jan (leave)",
-    "target_mi": "≈43",
+    "label": "Week 9 · Mon 4 – Sun 10 Jan (leave ends)",
+    "target_mi": "≈50",
     "items": [
-      "Mon 28 · Long 9.0 mi easy, moved from Sunday (Glycerin 23)",
-      "Tue 29 · 45 min easy (Glycerin 23)",
-      "Wed 30 · T1: 3 × 1 mi at 7:20–7:30 (Yellow) · PM first lift back (2 sets)",
-      "Thu 31 · 35 min easy (Glycerin 23)",
-      "Fri 1 Jan · 1.5-mi time trial, if Wed went clean (Yellow)",
-      "Sat 2 · 35 min easy (Glycerin 23)",
-      "Sun 3 · Long 10.0 mi easy (Glycerin 23)"
+      "Tue 5 · T2: 4 × 1 mi at threshold (Yellow)",
+      "Wed 6 · 9 mi easy (Glycerin 23)",
+      "Thu 7 · easy + strides, or 5 × 800 m if all clean",
+      "Sat 9 · Long 11.5 mi easy (Glycerin 23)",
+      "Sun 10 · travel, 5 easy",
+      "Then: Wed 13 Jan 12.5 · Sun 17 Jan 13.8 · Sun 24 Jan half-marathon time trial"
     ]
   },
   "weekly_miles": [
-    {
-      "week_of": "2026-10-12",
-      "mi": 57.4
-    },
     {
       "week_of": "2026-10-19",
       "mi": 22.6
@@ -180,6 +187,10 @@
     {
       "week_of": "2026-12-14",
       "mi": 7.5
+    },
+    {
+      "week_of": "2026-12-21",
+      "mi": 19.9
     }
   ],
   "target_band": [
