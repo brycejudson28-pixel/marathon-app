@@ -35,6 +35,28 @@ test('busy road with no sidewalk', () => {
   }
 });
 
+test('fast road with a wide shoulder passes; a narrow, broken or unrecorded one does not', () => {
+  const r = good(), p = longest(r), road = { kind: KIND.PRIMARY, flags: 0, known: false, speed: 50, length: 1500 };
+  assert.deepEqual(failed(plant(r, p, { ...road, shoulder: 10, wide: 90 })), []);
+  assert.deepEqual(failed(plant(r, p, { ...road, shoulder: 3, wide: 0 })), ['Busy roads']);
+  assert.deepEqual(failed(plant(r, p, { ...road, shoulder: 10, wide: 60 })), ['Busy roads']);
+  assert.deepEqual(failed(plant(r, p, { ...road, shoulder: 255, wide: 0 })), ['Busy roads']);
+});
+
+test('medium road with fast traffic counts as busy', () => {
+  const r = good(), p = longest(r);
+  assert.deepEqual(failed(plant(r, p, { kind: KIND.TERTIARY, flags: FLAG.FAST, known: false, wide: 0 })), ['Busy roads']);
+});
+
+test('Ritchie Highway: long wide stretches pass, but its shoulderless ones never do', () => {
+  const map = area('annapolis'), on = [];
+  for (let e = 0; e < map.edges; e++) if (/Ritchie Highway/.test(map.names[map.name[e]])) on.push(e);
+  const miles = pick => on.filter(pick).reduce((n, e) => n + map.cm[e] / 160934.4, 0);
+  assert.ok(miles(e => map.wide[e] >= 75 && map.shoulder[e] >= 8) > 10);
+  assert.ok(miles(e => map.wide[e] < 25) > 3);
+  assert.equal(miles(e => map.shoulder[e] === 255), 0);
+});
+
 test('major road crossed where nothing is mapped', () => {
   const r = good(), c = { at: 2000, marked: false, major: true, known: false };
   assert.deepEqual(failed({ ...r, crossings: [...r.crossings, c] }), ['Crossings']);

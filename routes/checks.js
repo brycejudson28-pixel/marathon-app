@@ -1,7 +1,6 @@
 // The automatic checks every route must pass. Used by the app and by tools/vet.mjs.
-import { KIND, FLAG, KIND_NAME, MILE } from './engine.js';
+import { KIND, FLAG, KIND_NAME, MILE, WIDE_ENOUGH, isBusy } from './engine.js';
 
-const ROADS = new Set([KIND.SECONDARY, KIND.PRIMARY]);
 const UNLIT = new Set([KIND.PATH, KIND.TRACK]);
 export const EXTRA_REPEAT = { easy: .1, long: .1, tempo: .15, intervals: .15 };
 
@@ -23,6 +22,27 @@ export function sunset(day, lat, lon) {
 }
 
 /**
+ * Busy roads are fine with a sidewalk, a wide shoulder (8 ft, or 5 ft at 40 mph and under) or a past run.
+ * An unrecorded shoulder counts as none. Shoulders stop at turn lanes, so short gaps in a wide one are allowed.
+ */
+function busyRoads(parts) {
+  let bare = 0, wide = 0, gap = 0, longest = 0;
+  const missing = [], shouldered = [];
+  for (const p of parts) {
+    if (!isBusy(p.kind, p.flags) || p.flags & FLAG.HAS_SIDEWALK || p.known) { if (p.length > 25) gap = 0; continue; }
+    if (p.wide >= WIDE_ENOUGH) { wide += p.length; bare += p.length * (1 - p.wide / 100); gap = 0; shouldered.push(p); continue; }
+    bare += p.length; gap += p.length; longest = Math.max(longest, gap);
+    missing.push(p);
+  }
+  const pass = longest <= 150 && bare <= 60 + .25 * wide;
+  const widths = shouldered.map(p => p.shoulder);
+  const good = wide > 60 ? `${miles(wide)} on a wide shoulder (${Math.min(...widths)} to ${Math.max(...widths)} ft): ${places(shouldered)}` : '';
+  if (pass) return { pass, wide, shouldered, detail: good || 'None without a sidewalk' };
+  const unknown = missing.some(p => p.shoulder === 255) ? ', part of it with no shoulder record' : '';
+  return { pass, wide, shouldered, detail: `${miles(bare)} with no sidewalk or wide shoulder${unknown}: ${places(missing)}` };
+}
+
+/**
  * Check one route. options: avoid (Set of edges), finish and sunset (Dates, optional).
  * Returns { pass, checks, look }: checks are pass or fail; look lists what a person or Claude should inspect.
  */
@@ -36,8 +56,8 @@ export function checkRoute(r, options = {}) {
   const closed = r.parts.filter(p => p.flags & FLAG.PRIVATE && !p.known);
   check('Access', !closed.length, closed.length ? `Private: ${places(closed)}` : 'No private or closed stretch in the map data');
 
-  const bare = r.parts.filter(p => ROADS.has(p.kind) && !(p.flags & FLAG.HAS_SIDEWALK) && !p.known);
-  check('Busy roads', total(bare) <= 60, total(bare) > 60 ? `${miles(total(bare))} with no known sidewalk: ${places(bare)}` : 'None without a known sidewalk');
+  const busy = busyRoads(r.parts);
+  check('Busy roads', busy.pass, busy.detail);
 
   const wild = r.crossings.filter(c => c.major && !c.marked && !c.known);
   check('Crossings', !wild.length, wild.length ? `Major road with no mapped crossing at mile ${wild.map(at).join(', ')}` : `${r.crossings.length} busy crossings, none on a major road without a mapped crossing`);
@@ -59,7 +79,11 @@ export function checkRoute(r, options = {}) {
   check('Never again', !banned.length, banned.length ? `Uses ${places(banned)}` : 'Touches nothing you ruled out');
 
   // Not failures, but each one needs eyes on it.
-  const medium = r.parts.filter(p => (p.kind === KIND.TERTIARY || p.kind === KIND.UNCLASSIFIED) && !(p.flags & FLAG.HAS_SIDEWALK) && !p.known);
+  if (busy.wide > 60) {
+    const speed = Math.max(...busy.shouldered.map(p => p.speed)), cars = Math.max(...busy.shouldered.map(p => p.cars));
+    look.push(`${busy.detail}${speed ? `, limit ${speed} mph` : ''}${cars ? `, about ${cars.toLocaleString('en-US')} cars a day` : ''}. Check the gaps at turn lanes`);
+  }
+  const medium = r.parts.filter(p => (p.kind === KIND.TERTIARY || p.kind === KIND.UNCLASSIFIED) && !isBusy(p.kind, p.flags) && !(p.flags & FLAG.HAS_SIDEWALK) && p.wide < WIDE_ENOUGH && !p.known);
   if (total(medium) > 160) look.push(`${miles(total(medium))} on medium roads with no mapped sidewalk: ${places(medium)}`);
   const small = r.crossings.filter(c => !c.major && !c.marked && !c.known);
   if (small.length) look.push(`Busy road crossed with no mapped crossing at mile ${small.map(at).join(', ')}`);

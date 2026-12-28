@@ -10,7 +10,7 @@ export const KIND = { PATH: 0, CYCLEWAY: 1, FOOTWAY: 2, SIDEWALK: 3, CROSSWALK: 
   RESIDENTIAL: 7, UNCLASSIFIED: 8, TERTIARY: 9, SECONDARY: 10, PRIMARY: 11, SERVICE: 12 };
 export const KIND_NAME = ['path', 'bike path', 'footpath', 'sidewalk', 'crosswalk', 'pedestrian street', 'track',
   'neighborhood street', 'minor road', 'medium road', 'busy road', 'major road', 'service road'];
-export const FLAG = { PRIVATE: 1, LIMITED: 2, BRIDGE: 4, HAS_SIDEWALK: 8, ALONG_BUSY: 16, GATE: 32 };
+export const FLAG = { PRIVATE: 1, LIMITED: 2, BRIDGE: 4, HAS_SIDEWALK: 8, ALONG_BUSY: 16, GATE: 32, FAST: 64 };
 export const NODE = { SIGNAL: 1, CROSSING: 2 };
 export const SURFACE_NAME = ['unknown', 'paved', 'gravel', 'dirt'];
 
@@ -26,7 +26,11 @@ const PROFILE = {
 };
 export const WORKOUTS = Object.keys(PROFILE);
 
-const isBusy = k => k === KIND.SECONDARY || k === KIND.PRIMARY;
+// A medium road with state-recorded fast or heavy traffic (FLAG.FAST) counts as busy too.
+export const isBusy = (kind, flags) => kind === KIND.SECONDARY || kind === KIND.PRIMARY || !!(flags & FLAG.FAST);
+// Share of a road that needs a wide shoulder before it counts as one, and what running it then costs.
+export const WIDE_ENOUGH = 75;
+const SHOULDER_COST = 2;
 const isRoad = k => k >= KIND.RESIDENTIAL && k <= KIND.PRIMARY;
 
 // ---------- map file ----------
@@ -45,6 +49,11 @@ export function readPack(buffer) {
     at += length * T.BYTES_PER_ELEMENT;
   }
   pack.edges = pack.u.length;
+  // Shoulders, speed limits and traffic come from state records, which not every area has.
+  pack.shoulder ||= new Uint8Array(pack.edges).fill(255);
+  pack.wide ||= new Uint8Array(pack.edges);
+  pack.speed ||= new Uint8Array(pack.edges);
+  pack.cars ||= new Uint16Array(pack.edges);
   // Local flat coordinates in metres, for fast nearness checks. Lengths never use them.
   const lat0 = (head.box[1] + head.box[3]) / 2 * Math.PI / 180;
   pack.kx = 111320 * Math.cos(lat0) / 1e6;
@@ -138,10 +147,13 @@ export function edgesNear(pack, lines, reach = 20, share = .8) {
 
 // ---------- working graph ----------
 
-function edgeCost(pack, e, profile, known) {
+function edgeCost(pack, e, profile, known, liked) {
   const k = pack.kind[e], f = pack.flags[e], s = pack.surface[e];
   if (f & FLAG.PRIVATE && !known) return Infinity;
   let c = f & FLAG.HAS_SIDEWALK && WITH_SIDEWALK[k] || BASE_COST[k];
+  if (isBusy(k, f) && !(f & FLAG.HAS_SIDEWALK)) c = pack.wide[e] >= WIDE_ENOUGH ? SHOULDER_COST : Math.max(c, BASE_COST[KIND.SECONDARY]);
+  // Roads Bryce likes rank higher, but liking one never hides a missing shoulder.
+  if (liked && c <= SHOULDER_COST) c = Math.min(c, 1.4) * .8;
   if (f & FLAG.ALONG_BUSY) c += k === KIND.CYCLEWAY ? .1 : .25;
   if (f & FLAG.LIMITED) c *= 1.5;
   if (s >= 2 || (!s && (k === KIND.PATH || k === KIND.TRACK))) c *= profile.soft;
@@ -150,14 +162,14 @@ function edgeCost(pack, e, profile, known) {
 }
 
 /** The part of the map a run of this length can reach, with the start point joined on. */
-function buildGraph(pack, at, target, profile, known, avoid) {
+function buildGraph(pack, at, target, profile, known, avoid, liked) {
   const [sx, sy] = at, reach = target * .52 + 200;
   const ids = [], cost = [];
   for (let e = 0; e < pack.edges; e++) {
     const a = pack.start[e], b = pack.start[e + 1] - 1;
     const d = Math.min(Math.hypot(px(pack, a) - sx, py(pack, a) - sy), Math.hypot(px(pack, b) - sx, py(pack, b) - sy));
     if (d > reach || avoid.has(e)) continue;
-    const c = edgeCost(pack, e, profile, known.has(e));
+    const c = edgeCost(pack, e, profile, known.has(e), liked.has(e));
     if (c === Infinity) continue;
     ids.push(e); cost.push(c);
   }
@@ -209,7 +221,7 @@ function buildGraph(pack, at, target, profile, known, avoid) {
     const a = pack.start[ids[j]], b = pack.start[ids[j] + 1] - 1;
     X[U[j]] = px(pack, a); Y[U[j]] = py(pack, a); X[V[j]] = px(pack, b); Y[V[j]] = py(pack, b);
   }
-  for (let j = 0; j < pack.edges; j++) if (isBusy(pack.kind[j])) {
+  for (let j = 0; j < pack.edges; j++) if (isBusy(pack.kind[j], pack.flags[j])) {
     // Counted from the whole map, so a busy road that is ruled out still counts as a crossing.
     const a = node.get(pack.u[j]), b = node.get(pack.v[j]);
     const level = pack.kind[j] === KIND.PRIMARY ? 2 : 1;
@@ -219,8 +231,11 @@ function buildGraph(pack, at, target, profile, known, avoid) {
   const guard = new Uint8Array(n);
   for (const [from, to] of node) if (from >= 0) guard[to] = pack.node[from];
   // Steer around busy roads, and hard around crossing one where no light or marked crossing is mapped.
-  for (let j = 0; j < count; j++) if (!isBusy(pack.kind[j < m ? ids[j] : e]))
-    for (const at of [U[j], V[j]]) if (busy[at]) C[j] += guard[at] ? 15 : busy[at] === 2 ? 500 : 100;
+  for (let j = 0; j < count; j++) {
+    const own = j < m ? ids[j] : e;
+    if (!isBusy(pack.kind[own], pack.flags[own]))
+      for (const at of [U[j], V[j]]) if (busy[at]) C[j] += guard[at] ? 15 : busy[at] === 2 ? 500 : 100;
+  }
   [X[S], Y[S]] = toLocal(pack, lat, lon);
 
   // Ground each edge covers, in 30 m squares: used to keep later legs off earlier ones.
@@ -351,7 +366,7 @@ function describe(g, edges, target, profile, options, expected) {
     if (n > 0 && edges[n - 1] === j) turnarounds++;
     if (n > 0 && g.busy[node]) {
       const before = edges[n - 1] < split.m ? g.ids[edges[n - 1]] : split.e;
-      if (!isBusy(pack.kind[before]) && !isBusy(k)) {
+      if (!isBusy(pack.kind[before], pack.flags[before]) && !isBusy(k, f)) {
         const last = crossings[crossings.length - 1];
         const marked = g.guard[node] > 0 || pack.kind[before] === KIND.CROSSWALK || k === KIND.CROSSWALK;
         if (!last || length - last.at > 40) crossings.push({ at: length, marked, major: g.busy[node] === 2, known: options.known.has(before) && options.known.has(e), lat: points[from][0], lon: points[from][1] });
@@ -359,10 +374,10 @@ function describe(g, edges, target, profile, options, expected) {
       }
     }
     const known = options.known.has(e);
-    parts.push({ edge: e, at: length, length: g.L[j], kind: k, surface: pack.surface[e], flags: f, name: pack.names[pack.name[e]], known, from, to: points.length - 1 });
+    parts.push({ edge: e, at: length, length: g.L[j], kind: k, surface: pack.surface[e], flags: f, shoulder: pack.shoulder[e], wide: pack.wide[e], speed: pack.speed[e], cars: pack.cars[e] * 10, name: pack.names[pack.name[e]], known, from, to: points.length - 1 });
     length += g.L[j]; cost += g.C[j];
     byKind[KIND_NAME[k]] = (byKind[KIND_NAME[k]] || 0) + g.L[j];
-    if (isBusy(k)) share.busy += g.L[j];
+    if (isBusy(k, f)) share.busy += g.L[j];
     if (pack.surface[e] >= 2) share.soft += g.L[j];
     if (!pack.surface[e] && !isRoad(k)) share.unknown += g.L[j];
     if (known) share.known += g.L[j];
@@ -493,19 +508,19 @@ function candidates(g, shape, target, slack, rnd) {
  * Find routes that start and finish at a point.
  * options: lat, lon, miles, workout ('easy' | 'long' | 'tempo' | 'intervals'),
  *   shape ('loop' | 'lollipop' | 'outback', or 'any'; the workout decides when left out),
- *   count, seed, tolerance (miles), known / avoid (Sets of edge numbers, see edgesNear),
+ *   count, seed, tolerance (miles), known / liked / avoid (Sets of edge numbers, see edgesNear),
  *   accept (a test each route must pass, such as the automatic checks)
  * Returns the best different routes, best first. Every one is within the tolerance.
  */
 export function findRoutes(pack, options) {
-  const o = { workout: 'easy', count: 3, seed: 1, tolerance: .045, known: new Set(), avoid: new Set(), ...options };
+  const o = { workout: 'easy', count: 3, seed: 1, tolerance: .045, known: new Set(), avoid: new Set(), liked: new Set(), ...options };
   const profile = PROFILE[o.workout], shape = o.shape || DEFAULT_SHAPE[o.workout];
   if (!profile) throw new Error('Unknown workout type: ' + o.workout);
   if (shape !== 'any' && !SHAPES[shape]) throw new Error('Unknown route shape: ' + shape);
   if (!(o.miles >= 1 && o.miles <= 30)) throw new Error('Pick a distance from 1 to 30 miles.');
   if (!covers(pack, o.lat, o.lon)) throw new Error('The start is outside this map.');
   const target = o.miles * MILE, slack = o.tolerance * MILE, rnd = random(o.seed);
-  const g = buildGraph(pack, toLocal(pack, o.lat, o.lon), target, profile, o.known, o.avoid);
+  const g = buildGraph(pack, toLocal(pack, o.lat, o.lon), target, profile, o.known, o.avoid, o.liked);
   const routes = [];
   for (const s of shape === 'any' ? Object.keys(SHAPES) : [shape]) {
     const found = candidates(g, s, target, slack, rnd).sort((a, b) => a.c - b.c).slice(0, shape === 'any' ? 120 : 260);

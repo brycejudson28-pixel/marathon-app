@@ -34,7 +34,7 @@ CLASS = {'path': PATH, 'cycleway': CYCLEWAY, 'footway': FOOTWAY, 'pedestrian': P
          'unclassified': UNCLASSIFIED, 'tertiary': TERTIARY, 'secondary': SECONDARY,
          'primary': PRIMARY, 'service': SERVICE}
 SURFACE = {'paved': 1, 'paving_stones': 1, 'metal': 1, 'gravel': 2, 'unpaved': 2, 'dirt': 3}
-F_PRIVATE, F_LIMITED, F_BRIDGE, F_HAS_SIDEWALK, F_ALONG_BUSY, F_GATE = 1, 2, 4, 8, 16, 32
+F_PRIVATE, F_LIMITED, F_BRIDGE, F_HAS_SIDEWALK, F_ALONG_BUSY, F_GATE, F_FAST = 1, 2, 4, 8, 16, 32, 64
 N_SIGNAL, N_CROSSING = 1, 2
 BUSY = (SECONDARY, PRIMARY)
 
@@ -265,6 +265,96 @@ def mark_objects(edges, nodes, objects, kx, ky):
     return flags
 
 
+# ---------- state road records: shoulders, speed limits and traffic ----------
+
+ARCGIS = {
+    # Maryland DOT, Bicycle Level of Traffic Stress (2022). Local roads mostly have no shoulder record.
+    'Maryland': dict(
+        box=(-79.49, 37.88, -75.05, 39.73),
+        url='https://services.arcgis.com/njFNhDsUCentVYJW/arcgis/rest/services/'
+            'Maryland_Bicycle_Level_of_Traffic_Stress_(LTS)_view/FeatureServer/0/query',
+        fields=['ROUTEID', 'SHOULDER_WD_LT', 'SHOULDER_WD_RT', 'SPEED_LIMIT', 'SPEEDLIMIT_DERIVED', 'AADT']),
+    # Ohio DOT road inventory, updated yearly. Paved outside shoulders.
+    'Ohio': dict(
+        box=(-84.82, 38.40, -80.52, 41.98),
+        url='https://tims.dot.state.oh.us/ags/rest/services/Roadway_Information/Road_Inventory/MapServer/0/query',
+        fields=['ROUTE_TYPE', 'SHOULDER_PVD_WIDTH_OUT_LT', 'SHOULDER_PVD_WIDTH_OUT_RT', 'SPEED_LIMIT_NBR', 'ADT_TOTAL_NBR']),
+}
+
+
+def state_record(state, a):
+    """(shoulder in feet or None when not recorded, speed limit or 0, cars a day or 0)"""
+    if state == 'Maryland':
+        sides = [a['SHOULDER_WD_LT'], a['SHOULDER_WD_RT']]
+        on_state_road = a['ROUTEID'][5:7] in ('MD', 'US', 'IS')
+        width = max((w for w in sides if w is not None), default=0 if on_state_road else None)
+        return width, 0 if a['SPEEDLIMIT_DERIVED'] else a['SPEED_LIMIT'] or 0, a['AADT'] or 0
+    sides = [w for w in (a['SHOULDER_PVD_WIDTH_OUT_LT'], a['SHOULDER_PVD_WIDTH_OUT_RT']) if w is not None]
+    return min(sides, default=None), a['SPEED_LIMIT_NBR'] or 0, a['ADT_TOTAL_NBR'] or 0
+
+
+def fetch_state_roads(box):
+    out = []
+    for state, src in ARCGIS.items():
+        b = src['box']
+        if box[0] > b[2] or box[2] < b[0] or box[1] > b[3] or box[3] < b[1]: continue
+
+        def ask(**more):
+            for _ in range(4):
+                try:
+                    got = requests.post(src['url'], data={'f': 'json', **more}, timeout=60).json()
+                    if 'error' not in got: return got
+                except (requests.RequestException, ValueError): pass
+            raise IOError(f'{state} road records did not answer')
+        ids = ask(where='1=1', geometry=','.join(map(str, box)), geometryType='esriGeometryEnvelope',
+                  inSR=4326, returnIdsOnly='true')['objectIds'] or []
+        parts = [ids[i:i + 250] for i in range(0, len(ids), 250)]
+        with ThreadPoolExecutor(8) as ex:
+            for got in ex.map(lambda p: ask(objectIds=','.join(map(str, p)), outFields=','.join(src['fields']), outSR=4326,
+                                            returnGeometry='true', geometryPrecision=6), parts):
+                for f in got['features']:
+                    for path in (f.get('geometry') or {}).get('paths', []):
+                        if len(path) > 1: out.append((state_record(state, f['attributes']), np.array([p[:2] for p in path])))
+    return out
+
+
+def with_heading(line, step, kx, ky):
+    p = sample(line, step, kx, ky)
+    return p, np.arctan2(*np.gradient(p, axis=0).T[::-1])
+
+
+def mark_state_roads(edges, records, kx, ky):
+    """Per edge: typical shoulder in feet (255 unknown), percent of it wide enough to run, speed limit, cars a day / 10."""
+    n = len(edges)
+    shoulder, wide = np.full(n, 255, np.uint8), np.zeros(n, np.uint8)
+    speed, cars = np.zeros(n, np.uint8), np.zeros(n, np.uint16)
+    if not records: return shoulder, wide, speed, cars
+    pts, turn, owner = [], [], []
+    for i, (_, line) in enumerate(records):
+        p, h = with_heading(line, 10, kx, ky)
+        pts.append(p); turn.append(h); owner.append(np.full(len(p), i))
+    tree, turn, owner = cKDTree(np.vstack(pts)), np.concatenate(turn), np.concatenate(owner)
+    for i, e in enumerate(edges):
+        if not RESIDENTIAL <= e[2] <= PRIMARY: continue
+        p, h = with_heading(e[6], 10, kx, ky)
+        d, near = tree.query(p, k=6, distance_upper_bound=18)
+        found = []
+        for row in range(len(p)):
+            for dist, j in zip(d[row], near[row]):
+                # Same road, not a cross street: the two must point the same way, give or take 30 degrees.
+                if dist < 18 and abs(math.sin(h[row] - turn[j])) < .5: found.append(records[owner[j]][0]); break
+        if len(found) < len(p) * .6: continue
+        speed[i] = np.median([f[1] for f in found])
+        cars[i] = min(65535, np.median([f[2] for f in found]) // 10)
+        need = 8 if speed[i] >= 45 or not speed[i] else 5
+        known = [f[0] for f in found if f[0] is not None]
+        if len(known) >= len(found) * .6:
+            shoulder[i] = min(254, np.median(known))
+            wide[i] = round(100 * np.mean([w >= need for w in known]))
+        if e[2] in (UNCLASSIFIED, TERTIARY) and (speed[i] >= 45 or cars[i] >= 800): e[4] |= F_FAST
+    return shoulder, wide, speed, cars
+
+
 # ---------- heights ----------
 
 def heights(lon, lat, z=13):
@@ -298,11 +388,15 @@ def heights(lon, lat, z=13):
 def main():
     name, box = sys.argv[1], tuple(map(float, sys.argv[2:6]))
     release = newest_release()
-    with ThreadPoolExecutor(2) as ex: rows, objects = ex.map(lambda what: fetch(release, box, *what), (SEGMENTS, OBJECTS))
+    with ThreadPoolExecutor(3) as ex:
+        records = ex.submit(fetch_state_roads, box)
+        rows, objects = ex.map(lambda what: fetch(release, box, *what), (SEGMENTS, OBJECTS))
+        records = records.result()
     lat0 = (box[1] + box[3]) / 2
     kx, ky = 111320 * math.cos(math.radians(lat0)), 111000
     edges = merge_chains(main_component(to_edges(rows)))
     mark_neighbours(edges, kx, ky)
+    shoulder, wide, speed, cars = mark_state_roads(edges, records, kx, ky)
 
     ids = {n: i for i, n in enumerate(dict.fromkeys(n for e in edges for n in e[:2]))}
     where = np.zeros((len(ids), 2))
@@ -335,17 +429,22 @@ def main():
         'kind': np.array([e[2] for e in edges], np.uint8),
         'surface': np.array([e[3] for e in edges], np.uint8),
         'flags': np.array([e[4] for e in edges], np.uint8),
-        'node': node,
+        'node': node, 'shoulder': shoulder, 'wide': wide, 'speed': speed, 'cars': cars,
     }
     head = {'format': 1, 'area': name, 'box': box, 'release': release, 'nodes': len(ids),
             'base': base.tolist(), 'names': list(names),
             'arrays': [[k, a.dtype.name, len(a)] for k, a in arrays.items()],
-            'credit': '© OpenStreetMap contributors, Overture Maps Foundation'}
+            'credit': '© OpenStreetMap contributors, Overture Maps Foundation' + (', Maryland DOT, Ohio DOT' if records else '')}
     text = json.dumps(head, ensure_ascii=False).encode()
     text += b' ' * (-len(text) % 4)
     out = os.path.join(os.path.dirname(__file__), '..', 'routes', 'packs', name + '.bin.gz')
     body = struct.pack('<I', len(text)) + text + b''.join(a.tobytes() for a in arrays.values())
     with open(out, 'wb') as f: f.write(gzip.compress(body, 9, mtime=0))
+    miles = lambda pick: round(length[pick].sum() / 1609.344)
+    for k, label in ((PRIMARY, 'major'), (SECONDARY, 'busy'), (TERTIARY, 'medium')):
+        on = arrays['kind'] == k
+        print(label, 'miles', miles(on), 'shoulder known', miles(on & (shoulder < 255)), 'wide enough', miles(on & (wide >= 75)),
+              'speed known', miles(on & (speed > 0)), 'traffic known', miles(on & (cars > 0)), 'fast', miles(on & (arrays['flags'] & F_FAST > 0)))
     print(name, 'edges', len(edges), 'nodes', len(ids), 'miles', round(length.sum() / 1609.344),
           'MB', round(os.path.getsize(out) / 1e6, 2), 'private', round(length[arrays['flags'] & 1 > 0].sum() / 1609),
           'nodes with lights', int((node & 1 > 0).sum()), 'marked crossing', int((node & 2 > 0).sum()),
