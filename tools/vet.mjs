@@ -11,12 +11,14 @@
 //
 // Writes to --out: vet.json, and for each finalist (A, B, C) a GPX file and sheet-A.jpg, which holds the route map
 // and aerial photos of every flagged spot. Prints a summary. All of it shows where a run starts: never commit it.
-import { execFile } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
-import { KIND, MILE, SHAPES, isBusy, DEFAULT_SHAPE, WORKOUTS, covers, decodePolyline, edgesNear, findRoutes, metres, toGPX, turnCues } from '../routes/engine.js';
-import { checkRoute, sunset } from '../routes/checks.js';
+import { KIND, MILE, SHAPES, isBusy, DEFAULT_SHAPE, WORKOUTS, covers, findRoutes, metres, toGPX, turnCues } from '../routes/engine.js';
+import { checkRoute } from '../routes/checks.js';
+import { toRecord } from '../routes/library.js';
+import { closuresOn, get, printDay, theDay } from './day.mjs';
+import { preferences } from './prefs.mjs';
 import { loadPack, packFor } from './packs.mjs';
 import { drawRoutes } from './draw.mjs';
 
@@ -29,76 +31,6 @@ const need = k => { if (!arg[k]) { console.error(`Missing --${k}`); process.exit
 const lat = +need('lat'), lon = +need('lon'), miles = +need('miles'), out = need('out'), workout = arg.workout || 'easy';
 if (!WORKOUTS.includes(workout)) { console.error(`--workout is one of ${WORKOUTS.join(', ')}`); process.exit(2); }
 mkdirSync(out, { recursive: true });
-
-// curl follows this machine's proxy settings; Node's own fetch does not always.
-const get = (url, seconds = 25) => new Promise(done =>
-  execFile('curl', ['-sfL', '-m', String(seconds), '-A', 'route-vetting', url], { encoding: 'buffer', maxBuffer: 5e7 }, (err, body) => done(err ? null : body)));
-const getJSON = async url => { try { return JSON.parse(await get(url)); } catch { return null; } };
-
-// ---------- preferences ----------
-
-/** Every run line in a saved Strava answer, however deep it is wrapped. Other sports do not prove a road is good to run. */
-function polylines(o) {
-  if (typeof o === 'string') { if (!/^\s*[[{]/.test(o)) return []; try { return polylines(JSON.parse(o)); } catch { return []; } }
-  if (!o || typeof o !== 'object') return [];
-  if (Array.isArray(o)) return o.flatMap(polylines);
-  if (o.sport_type && !/run/i.test(o.sport_type)) return [];
-  return Object.entries(o).flatMap(([k, v]) => /polyline$/.test(k) && typeof v === 'string' ? v.length > 20 ? [v] : [] : polylines(v));
-}
-
-/**
- * prefs.json: { roads: [{ rule: 'like' | 'avoid', name, near: [lat, lon], within: miles, line, why, source, date }], known: [line, ...] }
- * A rule covers roads whose name contains `name` within so many miles of `near`, or the ground along `line` (an encoded polyline).
- */
-function preferences(pack, file, strava) {
-  const rules = { liked: new Set(), avoid: new Set(), known: new Set() };
-  if (strava) {
-    const lines = strava.split(',').flatMap(f => polylines(JSON.parse(readFileSync(f, 'utf8'))));
-    rules.known = edgesNear(pack, lines.map(decodePolyline));
-    console.log(`${lines.length} past runs read, ${(([...rules.known].reduce((sum, e) => sum + pack.cm[e], 0)) / 100 / MILE).toFixed(0)} miles of this map already run`);
-  }
-  if (!file) return rules;
-  const prefs = JSON.parse(readFileSync(file, 'utf8'));
-  if (prefs.known?.length) for (const e of edgesNear(pack, prefs.known.map(l => decodePolyline(l)))) rules.known.add(e);
-  for (const r of prefs.roads || []) {
-    const set = { like: rules.liked, avoid: rules.avoid }[r.rule];
-    if (!set || !(r.line || r.name && r.near)) throw new Error(`Rule needs like or avoid, and a line or a name with near: ${JSON.stringify(r)}`);
-    if (r.line) { for (const e of edgesNear(pack, [decodePolyline(r.line)])) set.add(e); continue; }
-    const wanted = r.name.toLowerCase(), names = new Set(pack.names.flatMap((n, i) => n.toLowerCase().includes(wanted) ? [i] : []));
-    for (let e = 0; e < pack.edges; e++) if (names.has(pack.name[e])) {
-      const i = pack.start[e];
-      if (metres(r.near[0], r.near[1], (pack.y[i] + pack.base[1]) / 1e6, (pack.x[i] + pack.base[0]) / 1e6) < (r.within || 5) * MILE) set.add(e);
-    }
-  }
-  return rules;
-}
-
-// ---------- the day ----------
-
-const offset = zone => { const s = new Date(`${arg.date}T12:00:00Z`).toLocaleString('en-US', { timeZone: zone, timeZoneName: 'longOffset' }); return s.match(/GMT([+-]\d\d:\d\d)?/)[1] || 'Z'; };
-
-async function theDay() {
-  const day = { alerts: [], hours: [], closures: null, zone: 'America/New_York', missing: [] };
-  const [point, alerts] = await Promise.all([getJSON(`https://api.weather.gov/points/${lat.toFixed(3)},${lon.toFixed(3)}`),
-    getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(3)},${lon.toFixed(3)}`)]);
-  if (point) day.zone = point.properties.timeZone;
-  if (arg.date && arg.start) {
-    const pace = (arg.pace || '9:00').split(':'), minutes = miles * (+pace[0] + +pace[1] / 60);
-    day.begin = new Date(`${arg.date}T${arg.start}:00${offset(day.zone)}`);
-    day.finish = new Date(+day.begin + minutes * 6e4);
-    day.sunset = sunset(arg.date, lat, lon);
-  }
-  const hourly = point && await getJSON(point.properties.forecastHourly);
-  if (hourly && day.begin) for (const h of hourly.properties.periods) if (new Date(h.endTime) > day.begin && new Date(h.startTime) < day.finish)
-    day.hours.push(`${h.temperature}°F, wind ${h.windSpeed} ${h.windDirection}, ${h.probabilityOfPrecipitation?.value ?? 0}% rain or snow, ${h.shortForecast}`);
-  if (!day.hours.length) day.missing.push('forecast');
-  if (alerts) day.alerts = alerts.features.map(f => `${f.properties.event} until ${f.properties.ends || f.properties.expires}`); else day.missing.push('weather alerts');
-  if (lat > 37.9 && lat < 39.73 && lon > -79.5 && lon < -75) {
-    const got = await getJSON('https://chartexp1.sha.maryland.gov/CHARTExportClientService/getActiveClosureMapDataJSON.do');
-    if (got) day.closures = got.data || []; else day.missing.push('Maryland road closures');
-  }
-  return day;
-}
 
 // ---------- aerial photos ----------
 
@@ -164,7 +96,7 @@ async function render(pages) {
 
 const pack = arg.map ? loadPack(arg.map) : packFor(lat, lon);
 if (!covers(pack, lat, lon)) { console.error('That map does not cover this start.'); process.exit(2); }
-const rules = preferences(pack, arg.prefs, arg.strava), day = await theDay();
+const rules = preferences(pack, arg.prefs, arg.strava), day = await theDay({ lat, lon, miles, date: arg.date, start: arg.start, pace: arg.pace });
 if (switches.has('--roads-only')) for (let e = 0; e < pack.edges; e++) if (pack.kind[e] <= KIND.TRACK && pack.kind[e] !== KIND.SIDEWALK && pack.kind[e] !== KIND.CROSSWALK || isBusy(pack.kind[e], pack.flags[e])) rules.avoid.add(e);
 const passes = r => checkRoute(r, options).checks.every(c => c.pass || c.name === 'Repeats' && switches.has('--allow-repeats'));
 const options = { avoid: rules.avoid, finish: day.finish, sunset: day.sunset };
@@ -176,18 +108,15 @@ for (const shape of [wanted, ...Object.keys(SHAPES).filter(s => s !== wanted)]) 
   routes.push(...findRoutes(pack, { lat, lon, miles, workout, shape, count: +(arg.count || 10), ...rules, trail: switches.has('--trail'), accept: passes }));
 }
 
-const time = d => d.toLocaleTimeString('en-US', { timeZone: day.zone, hour: 'numeric', minute: '2-digit' });
-if (day.begin) console.log(`${arg.date}, ${time(day.begin)} to ${time(day.finish)}, sunset ${time(day.sunset)}`);
-console.log(`Weather: ${[...new Set(day.hours)].join(' / ') || 'none found'}. Alerts: ${day.alerts.join('; ') || 'none'}`);
-if (day.missing.length) console.log(`Could not reach: ${day.missing.join(', ')}`);
+printDay(day, arg.date);
 if (!routes.length) { console.log(`No route passed the checks from here (tried ${tried.join(', ')}). Try another start.`); process.exit(1); }
 
 const results = [];
 for (const [i, r] of routes.entries()) {
   const letter = String.fromCharCode(65 + i), check = checkRoute(r, options), feet = Math.round(r.climbFt);
   const streets = [...new Set(r.parts.filter(p => p.length > 150).map(p => p.name).filter(Boolean))];
-  const closures = (day.closures || []).filter(c => c.lat && r.points.some(p => metres(p[0], p[1], +c.lat, +c.lon) < 60)).map(c => c.description || c.name);
-  results.push({ letter, shape: r.shape, miles: r.miles, climbFt: feet, repeat: r.repeat, crossings: r.crossings.length, known: r.share.known, streets, checks: check.checks, look: check.look, closures, cues: turnCues(r), points: r.points.map(p => p.map(v => +v.toFixed(6))) });
+  const closures = closuresOn(day, r.points);
+  results.push({ letter, shape: r.shape, miles: r.miles, climbFt: feet, repeat: r.repeat, crossings: r.crossings.length, known: r.share.known, streets, checks: check.checks, look: check.look, closures, record: toRecord(r, check) });
   if (i >= finalists) continue;
   console.log(`\n${letter}  ${SHAPES[r.shape]}, ${r.miles.toFixed(2)} mi, ${feet} ft climb, ${Math.round(r.repeat * 100)}% repeated, ${r.crossings.length} busy crossings, ${Math.round(r.share.known * 100)}% run before`);
   console.log(`   ${streets.slice(0, 12).join(', ')}`);
@@ -196,8 +125,8 @@ for (const [i, r] of routes.entries()) {
 }
 writeFileSync(`${out}/vet.json`, JSON.stringify({ lat, lon, miles, workout, date: arg.date, start: arg.start, weather: day.hours, alerts: day.alerts, missing: day.missing, routes: results }));
 const pages = await Promise.all(routes.slice(0, finalists).map(async (r, i) => {
-  const { letter, cues } = results[i], name = `sheet-${letter}`;
-  writeFileSync(`${out}/${letter}.gpx`, toGPX(r.points, `${miles} mi ${workout} ${letter}`, cues));
+  const { letter } = results[i], name = `sheet-${letter}`;
+  writeFileSync(`${out}/${letter}.gpx`, toGPX(r.points, `${miles} mi ${workout} ${letter}`, turnCues(r)));
   writeFileSync(`${out}/${name}.html`, sheet(pack, r, letter, await Promise.all(spotsOf(r, checkRoute(r, options)).map(photo))));
   return name;
 }));

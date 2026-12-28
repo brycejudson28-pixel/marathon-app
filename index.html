@@ -84,6 +84,37 @@ details.lc{background:var(--surf);border:1px solid var(--line);border-radius:18p
 details.lc summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 details.lc summary::-webkit-details-marker{display:none}
 details.lc[open] summary{margin-bottom:12px}
+.rt-days,.rt-chips,.rt-choices{display:flex;gap:8px;flex-wrap:wrap}
+.rt-days{flex-wrap:nowrap;overflow-x:auto;margin:0 -24px;padding:2px 24px;scrollbar-width:none}
+.rt-days::-webkit-scrollbar{display:none}
+.rt-days .rt-chip{flex:none;text-align:left;border-radius:12px;color:var(--muted)}
+.rt-days .rt-chip b{color:var(--text)}
+#routes{display:flex;flex-direction:column;gap:18px}
+#routes button{font:inherit;color:var(--text);cursor:pointer}
+#routes button:focus-visible,.rt-line:focus-visible,#routes summary:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+#routes .rt-chip{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:22px;background:var(--surf);font-size:13px;line-height:1.35}
+#routes .rt-days .rt-chip{border-radius:12px;color:var(--muted)}
+#routes .rt-chip[aria-pressed="true"]{border-color:var(--acc);background:#33231c}
+#routes .rt-main{min-height:48px;border:0;border-radius:12px;background:var(--acc);color:#141413;font-weight:600;font-size:15px;padding:0 16px;width:100%}
+#routes .rt-main:disabled{opacity:.6}
+#routes .rt-second{min-height:44px;border:1px solid var(--line);border-radius:12px;background:none;font-size:14px}
+#routes .rt-small{min-height:44px;border:0;background:none;color:var(--muted);font-size:13px;padding:0 4px;flex:none}
+.rt-map{position:relative;margin:0 -24px;height:min(52vh,420px);background:#1a1916}
+.rt-map canvas{width:100%;height:100%;display:block}
+.rt-credit{position:absolute;right:6px;bottom:4px;font-size:9px;color:var(--muted);background:#1a1916cc;padding:1px 4px;border-radius:3px;pointer-events:none}
+.rt-choices{flex-direction:column}
+#routes .rt-choice{display:flex;flex-direction:column;gap:3px;text-align:left;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:none;font-size:15px}
+#routes .rt-choice[aria-pressed="true"]{border-color:var(--acc);background:var(--surf)}
+.rt-tag{font-size:12px;font-weight:500;color:#8fc49c}
+.rt-tag.warn{color:var(--acctext)}
+.rt-group{display:flex;flex-direction:column;gap:8px}
+.rt-field{display:flex;flex-direction:column;gap:6px}
+.rt-field input{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surf2);color:var(--text);padding:0 12px;width:100%}
+.rt-turns summary{cursor:pointer;font-size:14px;min-height:32px;color:var(--acctext)}
+.rt-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.rt-row:last-child{border-bottom:0}
+#routes .rt-row>button:first-child:not(.rt-small){display:flex;flex-direction:column;gap:2px;text-align:left;background:none;border:0;padding:12px 0;font-size:15px;flex:1}
+.rt-line{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;width:100%;border:0;border-radius:12px;background:var(--surf2);color:var(--text);font:600 14px var(--sans);padding:10px 14px;cursor:pointer;text-align:right}
 .foot{font-size:11px;color:var(--muted);text-align:center}
 [hidden]{display:none!important}
 </style>
@@ -93,6 +124,7 @@ details.lc[open] summary{margin-bottom:12px}
 <nav aria-label="Sections"><div class="in">
   <button data-tab="today" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Today</button>
   <button data-tab="week"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Week</button>
+  <button data-tab="routes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></svg>Routes</button>
   <button data-tab="lift"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>Lift</button>
   <button data-tab="plan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 19V9M10 19V5M15 19v-7M20 19v-4"/></svg>Plan</button>
   <button data-tab="shoes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16h17a1 1 0 0 0 1-1c0-2-3-3-6-3l-3-5-3 1 1 3H6l-3-2z"/><path d="M3 16v2h18"/></svg>Shoes</button>
@@ -147,6 +179,7 @@ function dayCard(d, heading){
     ${d.detail ? `<div class="p muted">${esc(d.detail)}${d.purpose ? ' ' + esc(d.purpose) + '.' : ''}</div>` : ''}
     ${steps ? `<div class="label">Watch workout</div><ol class="list" style="padding-left:18px">${steps}</ol>` : ''}
     ${d.shoe ? shoeChip(d.shoe) : ''}
+    ${window.Routes ? Routes.line(d) : ''}
   </section>
   ${d.check ? `<section class="alert"><b>Before you go</b><div>${esc(d.check)}</div></section>` : ''}`;
 }
@@ -258,11 +291,17 @@ function viewShoes(){
 }
 
 function render(){
+  if(window.Routes) Routes.setPlan(P);
+  if(tab === 'routes' && window.Routes){ Routes.mount($('#app')); marks(); return; }
+  if(tab === 'routes'){ $('#app').innerHTML = '<p class="p">Routes couldn’t load. Close the app and open it again with signal.</p>'; marks(); return; }
   const v = {today:viewToday, week:viewWeek, lift:viewLift, plan:viewPlan, shoes:viewShoes}[tab]();
   $('#app').innerHTML = v + `<p class="foot">Plan updated ${short(P.updated)}</p>`;
-  document.querySelectorAll('nav button').forEach(b => { if(b.dataset.tab === tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+  marks();
   document.querySelectorAll('[data-date]').forEach(b => b.onclick = () => { sel = b.dataset.date === today() ? null : b.dataset.date; tab = 'today'; render(); scrollTo(0,0); });
+  document.querySelectorAll('[data-route-day]').forEach(b => b.onclick = () => { Routes.open(b.dataset.routeDay); tab = 'routes'; render(); scrollTo(0,0); });
 }
+const marks = () => document.querySelectorAll('nav button').forEach(b => { if(b.dataset.tab === tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+window.addEventListener('routes-ready', () => { if(P) render(); });
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => { tab = b.dataset.tab; if(tab==='today') sel=null; render(); scrollTo(0,0); });
 
@@ -279,5 +318,6 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden && P){
 load();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
+<script type="module" src="routes/app.js"></script>
 </body>
 </html>
