@@ -107,6 +107,7 @@ export function checkRoute(r, options = {}) {
   const gates = r.parts.filter(p => p.flags & FLAG.GATE && !p.known);
   if (gates.length) note(`Gate mapped on ${places(gates)} at mile ${[...new Set(gates.map(at))].join(', ')}`, gates, 'gate');
   if (r.startGap > 60) look.push(`The nearest mapped road is ${Math.round(r.startGap)} m from the start`);
+  if (r.driveways?.length) note(`Turns around on a service or restricted road at mile ${r.driveways.map(at).join(', ')}. Check it is not a driveway`, r.driveways, 'turnaround');
   if (r.turnarounds > (r.shape === 'outback' ? 1 : 0)) look.push('Has a dead-end turnaround');
   return { pass: checks.every(c => c.pass), checks, look, spots: spots.sort((a, b) => a.mile - b.mile) };
 }

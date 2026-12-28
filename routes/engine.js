@@ -32,6 +32,7 @@ export const isBusy = (kind, flags) => !(flags & FLAG.QUIET) && (kind === KIND.S
 // Share of a road that needs a wide shoulder before it counts as one, and what running it then costs.
 export const WIDE_ENOUGH = 75;
 const SHOULDER_COST = 2;
+const isTrail = k => k === KIND.PATH || k === KIND.CYCLEWAY || k === KIND.TRACK;
 const isRoad = k => k >= KIND.RESIDENTIAL && k <= KIND.PRIMARY;
 
 // ---------- map file ----------
@@ -164,7 +165,7 @@ function edgeCost(pack, e, profile, known, liked) {
 }
 
 /** The part of the map a run of this length can reach, with the start point joined on. */
-function buildGraph(pack, at, target, profile, known, avoid, liked) {
+function buildGraph(pack, at, target, profile, known, avoid, liked, trail) {
   const [sx, sy] = at, reach = target * .52 + 200;
   const ids = [], cost = [];
   for (let e = 0; e < pack.edges; e++) {
@@ -173,7 +174,7 @@ function buildGraph(pack, at, target, profile, known, avoid, liked) {
     if (d > reach || avoid.has(e)) continue;
     const c = edgeCost(pack, e, profile, known.has(e), liked.has(e));
     if (c === Infinity) continue;
-    ids.push(e); cost.push(c);
+    ids.push(e); cost.push(trail && isTrail(pack.kind[e]) ? c * .6 : c);
   }
 
   // The nearest road that leads somewhere: private roads can leave small cut-off pieces near a start.
@@ -353,7 +354,8 @@ function smoothHeights(points, bridge) {
 function describe(g, edges, target, profile, options, expected) {
   const { pack, split } = g, points = [], bridge = [], parts = [], crossings = [];
   let node = g.S, length = 0, cost = 0, turns = 0, turnarounds = 0;
-  const share = { busy: 0, soft: 0, unknown: 0, known: 0 }, byKind = {};
+  const driveways = [];
+  const share = { busy: 0, soft: 0, unknown: 0, known: 0, trail: 0 }, byKind = {};
   edges.forEach((j, n) => {
     const e = j < split.m ? g.ids[j] : split.e, k = pack.kind[e], f = pack.flags[e];
     const forward = g.U[j] === node, line = edgePoints(g, j);
@@ -365,7 +367,11 @@ function describe(g, edges, target, profile, options, expected) {
       points.push(i < 0 ? [split.lat, split.lon, pack.h[s] / 10] : [latOf(pack, i), lonOf(pack, i), pack.h[i] / 10]);
       bridge.push(f & FLAG.BRIDGE ? 1 : 0);
     });
-    if (n > 0 && edges[n - 1] === j) turnarounds++;
+    if (n > 0 && edges[n - 1] === j) {
+      turnarounds++;
+      // Turning around on a service or restricted road often means the end of someone's driveway.
+      if ((k === KIND.SERVICE || f & (FLAG.PRIVATE | FLAG.LIMITED)) && !options.known.has(e)) driveways.push({ at: length, lat: points[from][0], lon: points[from][1] });
+    }
     if (n > 0 && g.busy[node]) {
       const before = edges[n - 1] < split.m ? g.ids[edges[n - 1]] : split.e;
       if (!isBusy(pack.kind[before], pack.flags[before]) && !isBusy(k, f)) {
@@ -383,6 +389,7 @@ function describe(g, edges, target, profile, options, expected) {
     if (pack.surface[e] >= 2) share.soft += g.L[j];
     if (!pack.surface[e] && !isRoad(k)) share.unknown += g.L[j];
     if (known) share.known += g.L[j];
+    if (isTrail(k)) share.trail += g.L[j];
     node = forward ? g.V[j] : g.U[j];
   });
 
@@ -415,8 +422,8 @@ function describe(g, edges, target, profile, options, expected) {
   const extraRepeat = Math.max(0, repeat - expected);
   const score = cost / length + profile.repeat * (extraRepeat + .15 * (repeat - extraRepeat)) + profile.crossing * (crossings.length - unmarked) / miles
     + profile.unmarked * unmarked / miles + profile.turn * turns / miles + profile.climb * climb * 3.2808 / miles
-    + .15 * Math.max(0, turnarounds - (expected === .5 ? 1 : 0)) + .3 * share.busy / length + .2 * crossings.filter(c => c.major && !c.marked && !c.known).length;
-  return { miles, lineMiles: measureLine(points) / MILE, target: target / MILE, score, repeat, extraRepeat, turns, turnarounds, crossings, unmarked,
+    + .15 * Math.max(0, turnarounds - (expected === .5 ? 1 : 0)) + .3 * driveways.length + .3 * share.busy / length - (options.trail ? .8 * share.trail / length : 0) + .2 * crossings.filter(c => c.major && !c.marked && !c.known).length;
+  return { miles, lineMiles: measureLine(points) / MILE, target: target / MILE, score, repeat, extraRepeat, turns, turnarounds, driveways, crossings, unmarked,
     climbFt: climb * 3.2808, points: smooth, parts, byKind, share: Object.fromEntries(Object.entries(share).map(([k, v]) => [k, v / length])),
     cells: new Set(cells.keys()), startGap: g.gap };
 }
@@ -511,6 +518,7 @@ function candidates(g, shape, target, slack, rnd) {
  * options: lat, lon, miles, workout ('easy' | 'long' | 'tempo' | 'intervals'),
  *   shape ('loop' | 'lollipop' | 'outback', or 'any'; the workout decides when left out),
  *   count, seed, tolerance (miles), known / liked / avoid (Sets of edge numbers, see edgesNear),
+ *   trail (true for a run that was driven to for its trail: stays on paths and bike paths as long as it can),
  *   accept (a test each route must pass, such as the automatic checks)
  * Returns the best different routes, best first. Every one is within the tolerance.
  */
@@ -522,7 +530,7 @@ export function findRoutes(pack, options) {
   if (!(o.miles >= 1 && o.miles <= 30)) throw new Error('Pick a distance from 1 to 30 miles.');
   if (!covers(pack, o.lat, o.lon)) throw new Error('The start is outside this map.');
   const target = o.miles * MILE, slack = o.tolerance * MILE, rnd = random(o.seed);
-  const g = buildGraph(pack, toLocal(pack, o.lat, o.lon), target, profile, o.known, o.avoid, o.liked);
+  const g = buildGraph(pack, toLocal(pack, o.lat, o.lon), target, profile, o.known, o.avoid, o.liked, o.trail);
   const routes = [];
   for (const s of shape === 'any' ? Object.keys(SHAPES) : [shape]) {
     const found = candidates(g, s, target, slack, rnd).sort((a, b) => a.c - b.c).slice(0, shape === 'any' ? 120 : 260);
@@ -567,7 +575,7 @@ export function turnCues(route) {
     let to = n;
     while (to < parts.length - 1 && parts[to].length < 25 && !parts[to].name) to++;
     const { name, kind } = parts[to], side = angle > 0 ? 'right' : 'left';
-    const text = size > 150 ? 'Turn around' : `${size < 60 ? 'Bear' : 'Turn'} ${side} ${name ? 'onto ' + name : 'on the ' + KIND_NAME[kind]}`;
+    const text = size > 150 ? 'Turn around' : `${size < 60 ? 'Bear' : 'Turn'} ${side} ${name ? 'onto ' + name : 'on the ' + (isRoad(kind) ? 'road' : KIND_NAME[kind])}`;
     cues.push({ mile: at / MILE, text, lat: here[0], lon: here[1] });
     last = at;
   }

@@ -2,8 +2,10 @@
 // Makes candidate routes for one run and everything needed to judge them.
 //
 //   node tools/vet.mjs --lat 41.24 --lon -81.44 --miles 5 --workout easy --date 2026-12-30 --start 09:00 --pace 9:00 \
-//     --out /tmp/vet [--shape loop] [--map private.bin.gz] [--prefs prefs.json] [--count 10] [--finalists 3]
+//     --out /tmp/vet [--shape loop] [--map private.bin.gz] [--prefs prefs.json] [--strava runs.json,more.json] [--count 10] [--finalists 3]
 //
+// --strava takes saved answers of Strava's list_activities tool. Roads run at least once there count as proven.
+// --trail stays on trails as long as it can, for a start that was driven to for its trail.
 // --allow-repeats keeps routes that fail only the repeats check, for places with few safe roads. Say so when you recommend one.
 // --roads-only leaves out paths, tracks and busy roads, for places where trails on the map do not exist on the ground.
 //
@@ -19,10 +21,10 @@ import { loadPack, packFor } from './packs.mjs';
 import { drawRoutes } from './draw.mjs';
 
 // Join each value to its name first, because parseArgs takes a bare negative longitude for another option.
-const switches = new Set(process.argv.filter(a => a === '--allow-repeats' || a === '--roads-only'));
+const switches = new Set(process.argv.filter(a => ['--allow-repeats', '--roads-only', '--trail'].includes(a)));
 const args = process.argv.slice(2).filter(a => !switches.has(a)).reduce((all, a) => /^--\w+$/.test(all.at(-1)) ? [...all.slice(0, -1), `${all.at(-1)}=${a}`] : [...all, a], []);
 const { values: arg } = parseArgs({ args, options: Object.fromEntries(
-  ['lat', 'lon', 'miles', 'workout', 'shape', 'date', 'start', 'pace', 'map', 'prefs', 'count', 'finalists', 'out'].map(k => [k, { type: 'string' }])) });
+  ['lat', 'lon', 'miles', 'workout', 'shape', 'date', 'start', 'pace', 'map', 'prefs', 'strava', 'count', 'finalists', 'out'].map(k => [k, { type: 'string' }])) });
 const need = k => { if (!arg[k]) { console.error(`Missing --${k}`); process.exit(2); } return arg[k]; };
 const lat = +need('lat'), lon = +need('lon'), miles = +need('miles'), out = need('out'), workout = arg.workout || 'easy';
 if (!WORKOUTS.includes(workout)) { console.error(`--workout is one of ${WORKOUTS.join(', ')}`); process.exit(2); }
@@ -35,15 +37,29 @@ const getJSON = async url => { try { return JSON.parse(await get(url)); } catch 
 
 // ---------- preferences ----------
 
+/** Every run line in a saved Strava answer, however deep it is wrapped. Other sports do not prove a road is good to run. */
+function polylines(o) {
+  if (typeof o === 'string') { if (!/^\s*[[{]/.test(o)) return []; try { return polylines(JSON.parse(o)); } catch { return []; } }
+  if (!o || typeof o !== 'object') return [];
+  if (Array.isArray(o)) return o.flatMap(polylines);
+  if (o.sport_type && !/run/i.test(o.sport_type)) return [];
+  return Object.entries(o).flatMap(([k, v]) => /polyline$/.test(k) && typeof v === 'string' ? v.length > 20 ? [v] : [] : polylines(v));
+}
+
 /**
  * prefs.json: { roads: [{ rule: 'like' | 'avoid', name, near: [lat, lon], within: miles, line, why, source, date }], known: [line, ...] }
  * A rule covers roads whose name contains `name` within so many miles of `near`, or the ground along `line` (an encoded polyline).
  */
-function preferences(pack, file) {
+function preferences(pack, file, strava) {
   const rules = { liked: new Set(), avoid: new Set(), known: new Set() };
+  if (strava) {
+    const lines = strava.split(',').flatMap(f => polylines(JSON.parse(readFileSync(f, 'utf8'))));
+    rules.known = edgesNear(pack, lines.map(decodePolyline));
+    console.log(`${lines.length} past runs read, ${(([...rules.known].reduce((sum, e) => sum + pack.cm[e], 0)) / 100 / MILE).toFixed(0)} miles of this map already run`);
+  }
   if (!file) return rules;
   const prefs = JSON.parse(readFileSync(file, 'utf8'));
-  if (prefs.known?.length) rules.known = edgesNear(pack, prefs.known.map(l => decodePolyline(l)));
+  if (prefs.known?.length) for (const e of edgesNear(pack, prefs.known.map(l => decodePolyline(l)))) rules.known.add(e);
   for (const r of prefs.roads || []) {
     const set = { like: rules.liked, avoid: rules.avoid }[r.rule];
     if (!set || !(r.line || r.name && r.near)) throw new Error(`Rule needs like or avoid, and a line or a name with near: ${JSON.stringify(r)}`);
@@ -148,7 +164,7 @@ async function render(pages) {
 
 const pack = arg.map ? loadPack(arg.map) : packFor(lat, lon);
 if (!covers(pack, lat, lon)) { console.error('That map does not cover this start.'); process.exit(2); }
-const rules = preferences(pack, arg.prefs), day = await theDay();
+const rules = preferences(pack, arg.prefs, arg.strava), day = await theDay();
 if (switches.has('--roads-only')) for (let e = 0; e < pack.edges; e++) if (pack.kind[e] <= KIND.TRACK && pack.kind[e] !== KIND.SIDEWALK && pack.kind[e] !== KIND.CROSSWALK || isBusy(pack.kind[e], pack.flags[e])) rules.avoid.add(e);
 const passes = r => checkRoute(r, options).checks.every(c => c.pass || c.name === 'Repeats' && switches.has('--allow-repeats'));
 const options = { avoid: rules.avoid, finish: day.finish, sunset: day.sunset };
@@ -157,7 +173,7 @@ let routes = [], tried = [];
 for (const shape of [wanted, ...Object.keys(SHAPES).filter(s => s !== wanted)]) {
   if (routes.length >= finalists) break;
   tried.push(shape);
-  routes.push(...findRoutes(pack, { lat, lon, miles, workout, shape, count: +(arg.count || 10), ...rules, accept: passes }));
+  routes.push(...findRoutes(pack, { lat, lon, miles, workout, shape, count: +(arg.count || 10), ...rules, trail: switches.has('--trail'), accept: passes }));
 }
 
 const time = d => d.toLocaleTimeString('en-US', { timeZone: day.zone, hour: 'numeric', minute: '2-digit' });
