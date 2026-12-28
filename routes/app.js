@@ -1,6 +1,6 @@
 // The Routes section of the training app: shows vetted routes, makes last-minute ones on the phone, and collects ratings.
 import { MILE, SHAPES, WORKOUTS, metres, toGPX } from './engine.js';
-import { choicesFor, newIsDue, packLine, pointsOf, runOf, statusOf } from './library.js';
+import { choicesFor, closedOn, newIsDue, packLine, pointsOf, runOf, runsAlong, statusOf } from './library.js';
 import { makeKey, unlock } from './lock.js';
 import { boxAround } from './area.js';
 import { drop, load, save } from './store.js';
@@ -20,7 +20,7 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 const S = {
   book: EMPTY, key: null, problem: '',
   mine: { status: {}, log: [], starts: [], rules: [], every: 6, drive: 20, saved: [], start: '', tuned: '' },
-  areas: [], plan: null,
+  areas: [], plan: null, trailheads: [], closures: [],
   run: null, custom: false, made: [], pick: 0, busy: '', marking: null, here: null, panel: '',
 };
 let root = null, map = null;
@@ -29,7 +29,8 @@ const keep = () => save('mine', S.mine);
 async function begin() {
   const [mine, key, book, grown] = await Promise.all(['mine', 'key', 'book', 'areas'].map(load));
   Object.assign(S.mine, mine); S.key = key || null; S.book = { ...EMPTY, ...book };
-  S.areas = await (await fetch(url('packs/index.json'))).json().catch(() => []);
+  const read = async file => { try { return await (await fetch(url(file))).json(); } catch { return []; } };
+  [S.areas, S.trailheads, S.closures] = await Promise.all(['packs/index.json', 'trailheads.json', 'closures.json'].map(read));
   S.areas = [...S.areas.map(a => ({ ...a, url: url(`packs/${a.file}?v=${a.version}`) })), ...(grown || [])];
   await sync();
 }
@@ -59,7 +60,10 @@ const mineStatus = () => Object.fromEntries(Object.entries(S.mine.status).map(([
 const allRoutes = () => [...S.book.routes, ...S.mine.saved];
 const bookNow = () => ({ ...S.book, routes: allRoutes() });
 const starts = () => [...S.book.starts, ...S.mine.starts];
-const startOf = id => starts().find(s => s.id === id);
+/** Places worth driving to for a long run, near one of the saved starts (or all of them when nothing is saved yet). */
+const LONG = 12;
+const drives = run => run.miles < LONG ? [] : S.trailheads.filter(t => t.drive <= S.mine.drive && !starts().some(s => s.id === t.id) && (!starts().length || starts().some(s => metres(s.lat, s.lon, t.lat, t.lon) < 30000)));
+const startOf = id => [...starts(), ...S.trailheads].find(s => s.id === id);
 const areaAt = (lat, lon) => S.areas.find(a => lon > a.box[0] && lon < a.box[2] && lat > a.box[1] && lat < a.box[3]);
 const waiting = () => [...S.mine.log.filter(l => !l.sent), ...S.mine.rules, ...Object.values(S.mine.status), ...(S.mine.tuned ? [1] : [])].length;
 
@@ -93,7 +97,7 @@ function openArea(a) {
 const localRules = () => {
   const of = rule => S.mine.rules.filter(r => r.rule === rule).map(r => r.line);
   const { known = [], like = [], avoid = [] } = S.book.rules;
-  return { known, like: [...like, ...of('like')], avoid: [...avoid, ...of('avoid')] };
+  return { known, like: [...like, ...of('like')], avoid: [...avoid, ...of('avoid')], closed: closedOn(S.closures, S.run?.date || today()).map(c => c.line) };
 };
 
 // ---------- which run ----------
@@ -128,7 +132,8 @@ function form() {
     <label class="rt-field"><span class="label">Miles</span><input id="rt-miles" type="number" inputmode="decimal" min="1" max="30" step="0.1" value="${r.miles}"></label>
     ${group('Kind of run', WORKOUTS.map(w => chip(r.workout === w, `data-workout="${w}"`, WORKOUT_NAME[w])).join(''))}
     ${group('Shape', [['', 'Best fit'], ...Object.entries(SHAPES)].map(([k, n]) => chip(r.shape === k, `data-shape="${k}"`, n)).join(''))}
-    ${group('Start', [...starts().map(s => chip(start === s.id, `data-start="${esc(s.id)}"`, esc(s.name) + (s.drive ? ` · ${s.drive} min drive` : ''))), chip(start === 'here', 'data-start="here"', 'Where I am now')].join(''))}
+    ${group('Start', [...starts(), ...drives(r)].map(s => chip(start === s.id, `data-start="${esc(s.id)}"`, esc(s.name) + (s.drive ? ` · ${s.drive} min drive` : ''))).concat(chip(start === 'here', 'data-start="here"', 'Where I am now')).join(''))}
+    ${driveNote(startOf(start))}
     <button class="rt-main" data-do="make" ${S.busy ? 'disabled' : ''}>${S.busy || (S.made.length ? 'Make another set' : 'Make routes')}</button>
     <p class="p muted" style="margin:0">These pass the automatic checks, but Claude hasn’t looked at them. Ask Claude in chat for a vetted one.</p>
     ${S.addArea ? `<div class="alert"><b>No map here yet</b><div>Add this area to make routes here. It downloads 10 to 50 MB, so Wi-Fi helps.</div><button class="rt-main" data-do="area" ${S.busy ? 'disabled' : ''}>Add this area</button></div>` : ''}
@@ -142,11 +147,12 @@ function driveNote(start) {
 }
 
 function detail({ route: r, tag }) {
-  const status = statusOf(r, mineStatus()), regular = status === 'regular', list = (title, items) => items?.length ? `<div><div class="label">${title}</div><ul class="list" style="margin-top:6px">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : '';
+  const shut = closedOn(S.closures, S.run.date).filter(c => runsAlong(pointsOf(r), c.line)), status = statusOf(r, mineStatus()), regular = status === 'regular', list = (title, items) => items?.length ? `<div><div class="label">${title}</div><ul class="list" style="margin-top:6px">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : '';
   const done = S.mine.log.find(l => l.route === r.id && l.date === S.run.date);
   return `<section class="card">
     <div><div style="font-size:16px;font-weight:600">${esc(r.name || SHAPES[r.shape])}</div>
       <div class="p muted">${facts(r)} · ${r.crossings} busy crossing${r.crossings === 1 ? '' : 's'}${r.trail >= .1 ? ` · ${Math.round(r.trail * 100)}% trail` : ''}</div></div>
+    ${shut.map(c => `<div class="alert"><b>Closed that day</b><div>${esc(c.name)}: ${esc(c.why)}.</div></div>`).join('')}
     ${driveNote(startOf(r.start))}
     ${r.why ? `<div class="p">${esc(r.why)}</div>` : ''}
     ${list('Watch for', r.watch)}
@@ -350,7 +356,7 @@ async function click(e) {
   else if (d.pick) { S.pick = +d.pick; S.marking = null; }
   else if (d.workout) change({ workout: d.workout });
   else if (d.shape !== undefined) change({ shape: d.shape });
-  else if (d.start) { change({ start: d.start }); if (d.start !== 'here') { S.mine.start = d.start; keep(); } }
+  else if (d.start) { change({ start: d.start }); if (starts().some(s => s.id === d.start)) { S.mine.start = d.start; keep(); } }
   else if (d.thumb) rate(now, d.thumb);
   else if (d.rule) {
     const points = pointsOf(now).slice(S.marking.from, S.marking.to + 1);
@@ -388,7 +394,11 @@ function mount(el) {
   root.addEventListener('click', click);
   root.addEventListener('change', e => {
     if (e.target.id === 'rt-why') { const id = choices().choices[S.pick].route.id, l = S.mine.log.find(x => x.route === id && x.date === S.run.date); if (l) { l.why = e.target.value.trim(); l.sent = false; l.id = newId(); keep(); } }
-    if (e.target.id === 'rt-miles') S.run.miles = +e.target.value || S.run.miles;
+    if (e.target.id === 'rt-miles') {
+      const before = drives(S.run).length;
+      S.run.miles = +e.target.value || S.run.miles;
+      if (drives(S.run).length !== before) { if (!drives(S.run).some(t => t.id === S.run.start) && S.trailheads.some(t => t.id === S.run.start)) S.run.start = ''; paint(); }
+    }
   });
   root.addEventListener('toggle', e => { if (e.target.dataset?.panel) S.panel = e.target.open ? e.target.dataset.panel : S.panel === e.target.dataset.panel ? '' : S.panel; }, true);
   if (!S.run) setRun(runs()[0] || { miles: 5, workout: 'easy', date: today() }, !runs().length);

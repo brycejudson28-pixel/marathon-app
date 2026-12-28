@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findRoutes, routeThrough, edgesNear, turnCues, toGPX, KIND, FLAG } from '../routes/engine.js';
 import { checkRoute, sunset } from '../routes/checks.js';
+import { closedOn, runsAlong } from '../routes/library.js';
+import { readFileSync } from 'node:fs';
 import { area } from './helpers.js';
 
 const pack = area('hudson');
@@ -170,4 +172,25 @@ test('a turn is named after the road that is joined, not a few steps of the old 
     const next = r.parts.find(p => p.at >= c.mile * 1609.344 - .5 && p.length >= 25) || r.parts.at(-1);
     assert.equal(name, next.name, `mile ${c.mile.toFixed(2)}: ${c.text}`);
   }
+});
+
+test('an out and back turns around exactly halfway, on the trail it was already on', () => {
+  // 14 and 20 miles on the Towpath from Lock 29: the turnaround is partway along a long stretch with no junction.
+  for (const miles of [14, 20]) {
+    const r = findRoutes(pack, { lat: 41.24297, lon: -81.55035, miles, workout: 'long', shape: 'outback', trail: true, count: 1, accept: x => checkRoute(x).pass })[0];
+    assert.ok(Math.abs(r.miles - miles) < .005 && Math.abs(r.lineMiles - miles) < .01, `${r.miles} and ${r.lineMiles}`);
+    assert.deepEqual(r.points[0].slice(0, 2), r.points.at(-1).slice(0, 2));
+    assert.ok(r.parts.filter(p => p.name.includes('Towpath')).reduce((sum, p) => sum + p.length, 0) > .85 * miles * 1609);
+    assert.ok(Number.isFinite(r.score));
+  }
+});
+
+test('long closures count only on their dates, and only for routes that run along them', () => {
+  const closures = JSON.parse(readFileSync(new URL('../routes/closures.json', import.meta.url), 'utf8'));
+  assert.equal(closedOn(closures, '2027-01-10').length, 1);
+  assert.equal(closedOn(closures, '2027-02-10').length, 0);
+  assert.equal(closedOn(closures, '2027-04-01').length, 1);
+  const [shut] = closures, north = routeThrough(pack, [[41.2429, -81.5504], [41.2625, -81.558]], { trail: true }), south = routeThrough(pack, [[41.2424, -81.5501], [41.2050, -81.5710]], { trail: true });
+  assert.ok(runsAlong(north.points, shut.line));
+  assert.ok(!runsAlong(south.points, shut.line));
 });

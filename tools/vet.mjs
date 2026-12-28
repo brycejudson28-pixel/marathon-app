@@ -14,7 +14,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
-import { KIND, MILE, SHAPES, isBusy, DEFAULT_SHAPE, WORKOUTS, covers, findRoutes, metres, toGPX, turnCues } from '../routes/engine.js';
+import { KIND, MILE, SHAPES, isBusy, DEFAULT_SHAPE, WORKOUTS, covers, decodePolyline, edgesNear, findRoutes, metres, toGPX, turnCues } from '../routes/engine.js';
 import { checkRoute } from '../routes/checks.js';
 import { toRecord } from '../routes/library.js';
 import { closuresOn, get, printDay, theDay } from './day.mjs';
@@ -130,6 +130,7 @@ const pack = arg.map ? loadPack(arg.map) : packFor(lat, lon);
 if (!covers(pack, lat, lon)) { console.error('That map does not cover this start.'); process.exit(2); }
 const rules = preferences(pack, arg.prefs, arg.strava), day = await theDay({ lat, lon, miles, date: arg.date, start: arg.start, pace: arg.pace });
 if (switches.has('--roads-only')) for (let e = 0; e < pack.edges; e++) if (pack.kind[e] <= KIND.TRACK && pack.kind[e] !== KIND.SIDEWALK && pack.kind[e] !== KIND.CROSSWALK || isBusy(pack.kind[e], pack.flags[e])) rules.avoid.add(e);
+for (const e of edgesNear(pack, day.long.map(c => decodePolyline(c.line)), 15)) rules.avoid.add(e);
 const passes = r => checkRoute(r, options).checks.every(c => c.pass || c.name === 'Repeats' && switches.has('--allow-repeats'));
 const options = { avoid: rules.avoid, finish: day.finish, sunset: day.sunset };
 const wanted = arg.shape || DEFAULT_SHAPE[workout], finalists = +(arg.finalists || 3);

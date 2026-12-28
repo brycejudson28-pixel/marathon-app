@@ -2,6 +2,12 @@
 import { execFile } from 'node:child_process';
 import { metres } from '../routes/engine.js';
 import { sunset } from '../routes/checks.js';
+import { closedOn, runsAlong } from '../routes/library.js';
+import { readFileSync } from 'node:fs';
+
+const LONG = JSON.parse(readFileSync(new URL('../routes/closures.json', import.meta.url), 'utf8'));
+/** Long closures from routes/closures.json that are in force that day (today when no day is given). */
+export const longClosures = date => closedOn(LONG, date || new Date().toLocaleDateString('en-CA'));
 
 // curl follows this machine's proxy settings; Node's own fetch does not always.
 export const get = (url, seconds = 25) => new Promise(done =>
@@ -17,7 +23,7 @@ const PLACES = [
 
 /** The conditions for a run: { begin, finish, sunset, zone, hours, alerts, closures, missing }. */
 export async function theDay({ lat, lon, miles, date, start, pace = '9:00' }) {
-  const day = { alerts: [], hours: [], closures: null, zone: 'America/New_York', missing: [] };
+  const day = { alerts: [], hours: [], closures: null, zone: 'America/New_York', missing: [], long: longClosures(date) };
   const [point, alerts] = await Promise.all([getJSON(`https://api.weather.gov/points/${lat.toFixed(3)},${lon.toFixed(3)}`),
     getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(3)},${lon.toFixed(3)}`)]);
   if (point) day.zone = point.properties.timeZone;
@@ -45,8 +51,9 @@ export function printDay(day, date) {
   if (day.begin) console.log(`${date}, ${time(day.begin)} to ${time(day.finish)}, sunset ${time(day.sunset)}`);
   console.log(`Weather: ${[...new Set(day.hours)].join(' / ') || 'none found'}. Alerts: ${day.alerts.join('; ') || 'none'}`);
   console.log(`Closures: ${day.closures ? 'only Maryland state roads were checked' : 'NOT CHECKED here'}. Search the web for the trails and main roads on the route${day.place ? `, and look at ${day.place.pages.join(', ')}` : ', and the news page of the town'}`);
+  for (const c of day.long) console.log(`Closed that day, from routes/closures.json: ${c.name}. Checked ${c.checked}: ${c.source}`);
   if (day.missing.length) console.log(`Could not reach: ${day.missing.join(', ')}`);
 }
 
 /** Closures within 60 m of a route's points. */
-export const closuresOn = (day, points) => (day.closures || []).filter(c => c.lat && points.some(p => metres(p[0], p[1], +c.lat, +c.lon) < 60)).map(c => c.description || c.name);
+export const closuresOn = (day, points) => [...(day.long || []).filter(c => runsAlong(points, c.line)).map(c => `${c.name}: ${c.why}`), ...(day.closures || []).filter(c => c.lat && points.some(p => metres(p[0], p[1], +c.lat, +c.lon) < 60)).map(c => c.description || c.name)];

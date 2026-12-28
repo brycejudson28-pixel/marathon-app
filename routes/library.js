@@ -4,7 +4,7 @@
 // A book: { made, starts: [{ id, name, area, lat, lon, drive, parking, hours, water, toilets }],
 //   routes: [record + { id, name, start, workouts, status: 'regular' | 'new' | 'once', vetted, why, watch, unsure }],
 //   days: { 'YYYY-MM-DD': { miles, workout, picks: [route id], note } }, rules: { known, like, avoid: [line] }, got: [rating id] }
-import { WORKOUTS, decodePolyline, turnCues } from './engine.js';
+import { WORKOUTS, decodePolyline, metres, turnCues } from './engine.js';
 
 // ---------- compact lines ----------
 
@@ -37,6 +37,19 @@ export function pointsOf(record) {
 /** The usual five-decimal line, which edgesNear reads after decodePolyline. */
 export const packLine = points => encode(points.flatMap(p => [Math.round(p[0] * 1e5), Math.round(p[1] * 1e5)]), 2);
 export { decodePolyline as lineOf };
+
+/** Long closures in force on a day, from closures.json: { name, why, when: [[from, to]], line, source, checked }. */
+export const closedOn = (closures, date) => (closures || []).filter(c => c.when.some(([from, to]) => date >= from && date <= to));
+/** Whether a route ([[lat, lon], …]) runs along a closed line, not just across it. */
+export function runsAlong(points, line, reach = 20, most = 60) {
+  const shut = decodePolyline(line);
+  let on = 0;
+  for (let i = 1; i < points.length; i++) {
+    const mid = [(points[i][0] + points[i - 1][0]) / 2, (points[i][1] + points[i - 1][1]) / 2];
+    if (shut.some(p => metres(mid[0], mid[1], p[0], p[1]) < reach)) on += metres(points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]);
+  }
+  return on > most;
+}
 
 /** What is kept of a route once the engine has found it. */
 export function toRecord(route, check) {

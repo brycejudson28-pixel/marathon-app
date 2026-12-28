@@ -16,6 +16,8 @@ How Claude makes and checks a running route before recommending it. The engine o
    - **No start time in the plan:** leave out `--start` and `--pace`, and say the weather and daylight were not checked. If the day is known, use the time of the runner's recent runs on that weekday, and say so.
    - **No start point given:** take the first point of recent runs in that place. If most of them begin within a block of each other, that is the start. If they are spread out, ask.
 
+   - **A place to drive to:** for a run of about 12 miles or more near Hudson, also try the trailheads in `routes/trailheads.json` whose `drive` (minutes, estimated from the middle of town) is within the runner's limit, 20 unless they said otherwise. Run the tool from the trailhead with `--trail --shape outback`, compare it with the best route from the door, and recommend the drive only when it is clearly better: less repeated road, fewer busy crossings, or more trail. Open the `source` page first and confirm parking, hours, water and bathrooms for that date. Winter water is often shut off.
+
 2. **Gather proven roads.** Ask Strava's `search_activities` for runs around the start, with `point_radius` of 10 km and `include_polyline`, and save them as a JSON file outside the repo. Roads in them count as proven, which lets a route use one that the map alone cannot clear. When the answer only shows up in the chat, write a file with just these two fields, for 5 to 10 runs that cover different roads:
 
    ```json
@@ -56,7 +58,7 @@ How Claude makes and checks a running route before recommending it. The engine o
 
    A recorded shoulder always needs a photo. In a test near Hudson, 3 of 16 wide ones were not there, all on 35 mph roads in town. Trees and shadows hide things: say so instead of guessing.
 
-6. **Check the day.** Read the printed weather, alerts, daylight and closures. Anything under `Could not reach` is unknown, not fine. Closures are only checked by the tool on Maryland state roads. Everywhere else, open the pages it prints and search the web for closures or events on the named trails and main roads. In Washington, look for security closures around the Mall, the White House and the Capitol, and for races and demonstrations on that date. Search for the trail or road, never for the runner's address.
+6. **Check the day.** Read the printed weather, alerts, daylight and closures. Anything under `Could not reach` is unknown, not fine. The tool checks Maryland state roads live, and keeps routes off the long closures listed in `routes/closures.json` between their dates. A new long closure on a trail or road goes in that file, with its source. Everywhere else, open the pages it prints and search the web for closures or events on the named trails and main roads. In Washington, look for security closures around the Mall, the White House and the Capitol, and for races and demonstrations on that date. Search for the trail or road, never for the runner's address.
 
 7. **Compare with preferences and past runs.** Lots of proven road is good for workouts. For an easy run it is fine either way.
 

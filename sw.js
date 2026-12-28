@@ -1,7 +1,7 @@
 // Network-first: always try for the latest plan and routes; fall back to the cache offline.
-const CACHE = 'ba-v3', MAPS = 'ba-maps';
+const CACHE = 'ba-v4', MAPS = 'ba-maps';
 const FILES = ['./', 'index.html', 'plan.json', 'manifest.webmanifest', 'icon-180.png',
-  ...['app', 'area', 'checks', 'engine', 'library', 'lock', 'map', 'store', 'worker', 'vendor/parquet'].map(f => `routes/${f}.js`), 'routes/packs/index.json'];
+  ...['app', 'area', 'checks', 'engine', 'library', 'lock', 'map', 'store', 'worker', 'vendor/parquet'].map(f => `routes/${f}.js`), 'routes/packs/index.json', 'routes/trailheads.json', 'routes/closures.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== MAPS).map(k => caches.delete(k))))); self.clients.claim(); });
 

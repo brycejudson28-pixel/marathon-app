@@ -28,6 +28,7 @@ const tasks = {
   async find({ area, run, rules }) {
     const pack = packs.get(area), near = lines => lines?.length ? edgesNear(pack, lines.map(lineOf)) : new Set();
     const known = near(rules.known), liked = near(rules.like), avoid = near(rules.avoid), options = { avoid };
+    for (const e of rules.closed?.length ? edgesNear(pack, rules.closed.map(lineOf), 15) : []) avoid.add(e);
     if (run.date && run.time) {
       options.finish = new Date(+new Date(`${run.date}T${run.time}`) + run.miles * 9 * 6e4);
       options.sunset = sunset(run.date, run.lat, run.lon);

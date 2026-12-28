@@ -351,6 +351,17 @@ function smoothHeights(points, bridge) {
   });
 }
 
+/** The first so many metres of a line. */
+function firstPart(line, long) {
+  const out = [line[0]];
+  for (let i = 1, left = long; i < line.length; i++) {
+    const a = line[i - 1], b = line[i], d = metres(a[0], a[1], b[0], b[1]);
+    if (d >= left) { const f = left / d; out.push([0, 1, 2].map(k => a[k] + (b[k] - a[k]) * f)); break; }
+    out.push(b); left -= d;
+  }
+  return out;
+}
+
 /** Drop dead-end spurs: going out along an edge and straight back adds distance and nothing else. */
 function withoutSpurs(edges) {
   const kept = [];
@@ -415,31 +426,35 @@ export function servicePieces(parts) {
   return out.filter(p => p.length > 25);
 }
 
-function describe(g, edges, target, profile, options, expected) {
+/** Everything about a route. `turn` is for an out and back that turns around `upto` metres along edge number `at` of the list. */
+function describe(g, edges, target, profile, options, expected, turn) {
   const { pack, split } = g, points = [], bridge = [], parts = [], crossings = [];
   let node = g.S, length = 0, cost = 0, turns = 0, turnarounds = 0;
   const driveways = [], spurs = [];
   const share = { busy: 0, soft: 0, unknown: 0, known: 0, trail: 0 }, byKind = {};
   edges.forEach((j, n) => {
     const e = j < split.m ? g.ids[j] : split.e, k = pack.kind[e], f = pack.flags[e];
-    const forward = g.U[j] === node, line = edgePoints(g, j);
+    const back = turn && n === turn.at + 1, forward = g.U[j] === node;
+    let line = edgePoints(g, j).map(i => i < 0 ? [split.lat, split.lon, pack.h[split.i] / 10] : [latOf(pack, i), lonOf(pack, i), pack.h[i] / 10]);
     if (!forward) line.reverse();
+    const long = turn && (back || n === turn.at) ? turn.upto : g.L[j];
+    if (long !== g.L[j]) line = firstPart(line, long);
+    if (back) line.reverse();
     const from = points.length ? points.length - 1 : 0;
-    line.forEach((i, at) => {
+    line.forEach((p, at) => {
       if (at === 0 && points.length) return;
-      const s = split.i;
-      points.push(i < 0 ? [split.lat, split.lon, pack.h[s] / 10] : [latOf(pack, i), lonOf(pack, i), pack.h[i] / 10]);
+      points.push(p);
       bridge.push(f & FLAG.BRIDGE ? 1 : 0);
     });
     if (n > 0 && edges[n - 1] === j) {
       turnarounds++;
       let there = 0;
-      for (let d = 0; n - 1 - d >= 0 && edges[n - 1 - d] === edges[n + d]; d++) there += g.L[edges[n + d]];
+      for (let d = 0; n - 1 - d >= 0 && edges[n - 1 - d] === edges[n + d]; d++) there += d ? g.L[edges[n + d]] : long;
       spurs.push({ at: length, length: 2 * there, lat: points[from][0], lon: points[from][1] });
       // Turning around on a service or restricted road often means the end of someone's driveway.
       if ((k === KIND.SERVICE || f & (FLAG.PRIVATE | FLAG.LIMITED)) && !options.known.has(e)) driveways.push({ at: length, lat: points[from][0], lon: points[from][1] });
     }
-    if (n > 0 && g.busy[node]) {
+    if (n > 0 && g.busy[node] && !back) {
       const before = edges[n - 1] < split.m ? g.ids[edges[n - 1]] : split.e;
       if (!isBusy(pack.kind[before], pack.flags[before]) && !isBusy(k, f)) {
         const last = crossings[crossings.length - 1];
@@ -450,15 +465,16 @@ function describe(g, edges, target, profile, options, expected) {
     }
     const known = options.known.has(e);
     // The junction where this part begins: whether it has a light or marked crossing, and the busiest road there.
-    parts.push({ edge: e, guard: g.guard[node] > 0, busy: g.busy[node], at: length, length: g.L[j], kind: k, surface: pack.surface[e], flags: f, shoulder: pack.shoulder[e], wide: pack.wide[e], speed: pack.speed[e], cars: pack.cars[e] * 10, name: pack.names[pack.name[e]], known, from, to: points.length - 1 });
-    length += g.L[j]; cost += g.C[j];
-    byKind[KIND_NAME[k]] = (byKind[KIND_NAME[k]] || 0) + g.L[j];
-    if (isBusy(k, f)) share.busy += g.L[j];
-    if (pack.surface[e] >= 2) share.soft += g.L[j];
-    if (!pack.surface[e] && !isRoad(k)) share.unknown += g.L[j];
-    if (known) share.known += g.L[j];
-    if (isTrail(k)) share.trail += g.L[j];
-    node = forward ? g.V[j] : g.U[j];
+    parts.push({ edge: e, guard: !back && g.guard[node] > 0, busy: back ? 0 : g.busy[node], at: length, length: long, kind: k, surface: pack.surface[e], flags: f, shoulder: pack.shoulder[e], wide: pack.wide[e], speed: pack.speed[e], cars: pack.cars[e] * 10, name: pack.names[pack.name[e]], known, from, to: points.length - 1 });
+    length += long; cost += long === g.L[j] ? g.C[j] : g.C[j] * long / g.L[j];
+    byKind[KIND_NAME[k]] = (byKind[KIND_NAME[k]] || 0) + long;
+    if (isBusy(k, f)) share.busy += long;
+    if (pack.surface[e] >= 2) share.soft += long;
+    if (!pack.surface[e] && !isRoad(k)) share.unknown += long;
+    if (known) share.known += long;
+    if (isTrail(k)) share.trail += long;
+    // Turning around partway along an edge leads back to where that edge was joined.
+    if (!(turn && (back || n === turn.at))) node = forward ? g.V[j] : g.U[j];
   });
 
   crossings.push(...sideChanges(parts, points));
@@ -569,16 +585,20 @@ function candidates(g, shape, target, slack, rnd) {
     return loopsFrom(g, g.S, target, slack, [], { rings: [[.16, .24], [.26, .34], [.36, .44]], sectors: 14, ends: 7 }, rnd, home)
       .map(f => ({ ...f, expected: 0 }));
   if (shape === 'outback') {
+    // The turnaround is wherever half the distance runs out, usually partway along a road or trail.
     const ends = [];
-    for (let v = 0; v < g.n; v++) if (Math.abs(2 * home.length[v] - target) < slack) ends.push(v);
-    ends.sort((a, b) => home.cost[a] - home.cost[b]);
+    for (let j = 0; j < g.count; j++) for (const [u, v] of [[g.U[j], g.V[j]], [g.V[j], g.U[j]]]) {
+      const upto = target / 2 - home.length[u];
+      if (upto > 1 && upto <= g.L[j] && home.via[u] !== j && u !== v) ends.push({ u, v, j, upto, c: 2 * (home.cost[u] + g.C[j] * upto / g.L[j]) });
+    }
+    ends.sort((a, b) => a.c - b.c);
     const seen = new Set(), out = [];
-    for (const v of ends) {
-      const k = cellKey(g.X[v], g.Y[v], Math.max(200, target / 60));
+    for (const { u, v, j, upto, c } of ends) {
+      const f = upto / g.L[j], k = cellKey(g.X[u] + (g.X[v] - g.X[u]) * f, g.Y[u] + (g.Y[v] - g.Y[u]) * f, Math.max(200, target / 60));
       if (seen.has(k)) continue;
       seen.add(k);
-      const leg = trace(g, home, v);
-      out.push({ edges: [...leg, ...leg.slice().reverse()], c: 2 * home.cost[v], expected: .5 });
+      const leg = trace(g, home, u);
+      out.push({ edges: [...leg, j, j, ...leg.slice().reverse()], turn: { at: leg.length, upto }, c, expected: .5 });
       if (out.length === 80) break;
     }
     return out;
@@ -615,7 +635,7 @@ export function findRoutes(pack, options) {
   for (const s of shape === 'any' ? Object.keys(SHAPES) : [shape]) {
     const found = candidates(g, s, target, slack, rnd).sort((a, b) => a.c - b.c).slice(0, shape === 'any' ? 120 : 260);
     for (const f of found) {
-      const route = { ...describe(g, f.edges, target, profile, o, f.expected), shape: s, workout: o.workout };
+      const route = { ...describe(g, f.edges, target, profile, o, f.expected, f.turn), shape: s, workout: o.workout };
       if (!o.accept || o.accept(route)) routes.push(route);
     }
   }
