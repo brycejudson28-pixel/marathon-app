@@ -10,6 +10,11 @@ const getJSON = async url => { try { return JSON.parse(await get(url)); } catch 
 
 const offset = (date, zone) => { const s = new Date(`${date}T12:00:00Z`).toLocaleString('en-US', { timeZone: zone, timeZoneName: 'longOffset' }); return s.match(/GMT([+-]\d\d:\d\d)?/)[1] || 'Z'; };
 
+// Where to look for closures by hand. Only Maryland's state roads have a feed that is free and current.
+const PLACES = [
+  { name: 'Hudson', box: [-81.6, 41.13, -81.3, 41.35], pages: ['https://hudson.oh.us/m/newsflash?cat=1%2C20 (city news)', 'https://www.nps.gov/cuva/planyourvisit/conditions.htm (towpath and national park)'] },
+  { name: 'Washington, D.C.', box: [-77.2, 38.76, -76.9, 39.05], pages: ['https://mpdc.dc.gov/newsroom (police street closures for events and security)', 'https://ddot.dc.gov/newsroom (weekly traffic advisories)', 'https://www.nps.gov/nama/planyourvisit/conditions.htm (the Mall)', 'https://www.nps.gov/rocr/planyourvisit/conditions.htm (Rock Creek)', 'https://www.nps.gov/choh/planyourvisit/conditions.htm (C&O towpath)', 'https://www.nps.gov/gwmp/planyourvisit/conditions.htm (Mount Vernon Trail)'] }];
+
 /** The conditions for a run: { begin, finish, sunset, zone, hours, alerts, closures, missing }. */
 export async function theDay({ lat, lon, miles, date, start, pace = '9:00' }) {
   const day = { alerts: [], hours: [], closures: null, zone: 'America/New_York', missing: [] };
@@ -27,6 +32,7 @@ export async function theDay({ lat, lon, miles, date, start, pace = '9:00' }) {
     day.hours.push(`${h.temperature}°F, wind ${h.windSpeed} ${h.windDirection}, ${h.probabilityOfPrecipitation?.value ?? 0}% rain or snow, ${h.shortForecast}`);
   if (!day.hours.length) day.missing.push('forecast');
   if (alerts) day.alerts = alerts.features.map(f => `${f.properties.event} until ${f.properties.ends || f.properties.expires}`); else day.missing.push('weather alerts');
+  day.place = PLACES.find(p => lat > p.box[1] && lat < p.box[3] && lon > p.box[0] && lon < p.box[2]);
   if (lat > 37.9 && lat < 39.73 && lon > -79.5 && lon < -75) {
     const got = await getJSON('https://chartexp1.sha.maryland.gov/CHARTExportClientService/getActiveClosureMapDataJSON.do');
     if (got) day.closures = got.data || []; else day.missing.push('Maryland road closures');
@@ -38,6 +44,7 @@ export function printDay(day, date) {
   const time = d => d.toLocaleTimeString('en-US', { timeZone: day.zone, hour: 'numeric', minute: '2-digit' });
   if (day.begin) console.log(`${date}, ${time(day.begin)} to ${time(day.finish)}, sunset ${time(day.sunset)}`);
   console.log(`Weather: ${[...new Set(day.hours)].join(' / ') || 'none found'}. Alerts: ${day.alerts.join('; ') || 'none'}`);
+  console.log(`Closures: ${day.closures ? 'only Maryland state roads were checked' : 'NOT CHECKED here'}. Search the web for the trails and main roads on the route${day.place ? `, and look at ${day.place.pages.join(', ')}` : ', and the news page of the town'}`);
   if (day.missing.length) console.log(`Could not reach: ${day.missing.join(', ')}`);
 }
 

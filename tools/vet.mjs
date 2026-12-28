@@ -9,8 +9,8 @@
 // --allow-repeats keeps routes that fail only the repeats check, for places with few safe roads. Say so when you recommend one.
 // --roads-only leaves out paths, tracks and busy roads, for places where trails on the map do not exist on the ground.
 //
-// Writes to --out: vet.json, and for each finalist (A, B, C) a GPX file and sheet-A.jpg, which holds the route map
-// and aerial photos of every flagged spot. Prints a summary. All of it shows where a run starts: never commit it.
+// Writes to --out: vet.json, and for each finalist (A, B, C) a GPX file and sheet-A-map.jpg, sheet-A1.jpg and
+// so on: the route map, then aerial photos of every flagged spot, crossing and turn. Prints a summary. All of it shows where a run starts: never commit it.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
@@ -36,10 +36,12 @@ mkdirSync(out, { recursive: true });
 
 // The sharpest free state photos: about 6 inches a pixel, 3 in Kentucky. Elsewhere the national set is only good for a rough look.
 const PHOTOS = [
+  { name: 'D.C.', box: [-77.12, 38.79, -76.90, 39.00], url: 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Ortho2025/MapServer/export' },
   { name: 'Maryland', box: [-79.49, 37.88, -75.05, 39.72], url: 'https://mdgeodata.md.gov/imagery/rest/services/SixInch/SixInchImagery2023_2024_2025/MapServer/export' },
   { name: 'Ohio', box: [-84.82, 38.40, -80.52, 41.98], url: 'https://maps.ohio.gov/image/rest/services/osip_most_current/ImageServer/exportImage' },
   { name: 'Pennsylvania', box: [-80.52, 39.72, -74.69, 42.27], url: 'https://imagery.pasda.psu.edu/server/rest/services/PEMAImagery2021_2023/MapServer/export' },
   { name: 'Kentucky', box: [-89.58, 36.49, -81.96, 39.15], url: 'https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_KYSPN/ImageServer/exportImage' },
+  { name: 'Virginia', box: [-83.68, 36.54, -75.24, 39.47], url: 'https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VBMP_Imagery/MostRecentImagery_WGS/MapServer/export' },
   { name: 'USGS', box: [-180, 0, 0, 90], url: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export' }];
 const HALF = 30; // metres from the middle of a photo to its edge
 
@@ -49,34 +51,63 @@ async function photo(at) {
   for (const p of PHOTOS) {
     if (at.lon < p.box[0] || at.lon > p.box[2] || at.lat < p.box[1] || at.lat > p.box[3]) continue;
     const jpg = await get(`${p.url}?bbox=${box}&bboxSR=4326&imageSR=3857&size=480,480&format=jpg&f=image`);
-    if (jpg?.length > 3000 && jpg[0] === 0xff) return { ...at, from: p.name, box, src: 'data:image/jpeg;base64,' + jpg.toString('base64') };
+    if (jpg?.length > 9000 && jpg[0] === 0xff) return { ...at, from: p.name, box, src: 'data:image/jpeg;base64,' + jpg.toString('base64') };
   }
   return { ...at, from: 'no photo', box, src: '' };
 }
 
-/** Flagged spots first, then evenly spaced ones, so that no long stretch goes unseen. */
-function spotsOf(route, check, most = 12) {
-  const spots = [], far = s => spots.every(o => metres(o.lat, o.lon, s.lat, s.lon) > 80);
-  for (const s of check.spots) if (spots.length < most - 4 && far(s)) spots.push(s);
+/**
+ * Flagged spots first, then busy crossings and turns, then evenly spaced ones, so that no long stretch goes unseen.
+ * Returns the spots and the miles of turns and crossings that did not fit.
+ */
+function spotsOf(route, check, most = 24) {
+  const spots = [], missed = [], near = s => spots.find(o => metres(o.lat, o.lon, s.lat, s.lon) < 25);
+  const add = (s, room) => {
+    const same = near(s);
+    if (same) { if (!same.why.includes(s.why)) same.why += ', ' + s.why; } else if (spots.length < room) spots.push({ ...s }); else return false;
+    return true;
+  };
+  const cues = turnCues(route).filter(c => route.shape !== 'outback' || c.mile <= route.miles / 2 + .05);
+  for (const s of check.spots) add(s, most - 4) || missed.push(s.mile);
+  for (const c of route.crossings) add({ mile: c.at / MILE, lat: c.lat, lon: c.lon, why: 'busy crossing' }, most - 4) || missed.push(c.at / MILE);
+  // Sharp turns onto unnamed ground come first: those are the ones a map gets wrong.
+  for (const c of cues.sort((a, b) => / on the /.test(b.text) - / on the /.test(a.text))) add({ mile: c.mile, lat: c.lat, lon: c.lon, why: c.text.toLowerCase().includes('around') ? 'turnaround' : 'turn' }, most - 4) || missed.push(c.mile);
   const half = route.shape === 'outback' ? .5 : 1;
   for (let n = 1; n < 40 && spots.length < most; n += 2) {
     const want = route.miles * half * ((n * .38197) % 1);
     let run = 0, i = 1;
     for (; i < route.points.length - 1 && run < want * MILE; i++) run += metres(route.points[i - 1][0], route.points[i - 1][1], route.points[i][0], route.points[i][1]);
     const s = { mile: want, lat: route.points[i][0], lon: route.points[i][1], why: 'sample' };
-    if (far(s)) spots.push(s);
+    if (spots.every(o => metres(o.lat, o.lon, s.lat, s.lon) > 80)) spots.push(s);
   }
-  return spots.sort((a, b) => a.mile - b.mile);
+  return { spots: spots.sort((a, b) => a.mile - b.mile), missed: [...new Set(missed.map(m => m.toFixed(2)))].sort((a, b) => a - b) };
 }
 
-function sheet(pack, route, letter, photos) {
+/** Pages of one route: the map, then the photos twelve at a time, so that no picture is shrunk to nothing. */
+function sheets(pack, route, letter, photos) {
   const line = p => route.points.filter(q => Math.abs(q[0] - p.lat) < .002 && Math.abs(q[1] - p.lon) < .002)
     .map(q => `${((q[1] - p.box[0]) / (p.box[2] - p.box[0]) * 300).toFixed(1)},${((p.box[3] - q[0]) / (p.box[3] - p.box[1]) * 300).toFixed(1)}`).join(' ');
-  const cards = photos.map((p, i) => `<figure><div>${p.src ? `<img src="${p.src}">` : ''}<svg width="300" height="300"><polyline points="${line(p)}" fill="none" stroke="#2f7bff" stroke-width="2" stroke-dasharray="3 9"/></svg></div>
-    <figcaption><b>${i + 1}</b> mile ${p.mile.toFixed(2)} · ${p.why} · ${p.from}</figcaption></figure>`).join('');
-  return `<!doctype html><meta charset="utf-8"><style>body{margin:12px;width:1236px;font:14px Arial;background:#fff}figure{margin:0;display:inline-block;width:300px;margin:0 9px 9px 0}
-    figure div{position:relative;height:300px;background:#ddd}img{width:300px;height:300px}figure svg{position:absolute;left:0;top:0}main{display:block;margin-bottom:12px}</style>
-    <main>${drawRoutes(pack, [route], { width: 1236, height: 760 })}</main><p>Route ${letter}. Each photo is ${Math.round(HALF * 2 * 3.28)} ft across; dots are the route.</p>${cards}`;
+  const card = (p, i) => `<figure><div>${p.src ? `<img src="${p.src}">` : ''}<svg width="300" height="300"><polyline points="${line(p)}" fill="none" stroke="#2f7bff" stroke-width="2" stroke-dasharray="3 9"/></svg></div>
+    <figcaption><b>${i + 1}</b> mile ${p.mile.toFixed(2)} · ${p.why} · ${p.from}</figcaption></figure>`;
+  const page = body => `<!doctype html><meta charset="utf-8"><style>body{margin:12px;width:1236px;font:14px Arial;background:#fff}figure{margin:0;display:inline-block;width:300px;margin:0 9px 9px 0;vertical-align:top}
+    figure div{position:relative;height:300px;background:#ddd}img{width:300px;height:300px}figure svg{position:absolute;left:0;top:0}</style>${body}`;
+  const out = [page(`${drawRoutes(pack, [route], { width: 1236, height: 760 })}<p>Route ${letter}. The photos are on the next pages.</p>`)];
+  for (let i = 0; i < photos.length; i += 12)
+    out.push(page(`<p>Route ${letter}. Each photo is ${Math.round(HALF * 2 * 3.28)} ft across, north up. Dots are the route.</p>${photos.slice(i, i + 12).map((p, k) => card(p, i + k)).join('')}`));
+  return out;
+}
+
+/** Runs in the page: brightens dark photos, such as Ohio's winter ones, up to an ordinary daylight level. */
+function brighten() {
+  for (const img of document.images) {
+    const c = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }), g = c.getContext('2d');
+    g.drawImage(img, 0, 0, 32, 32);
+    const d = g.getImageData(0, 0, 32, 32).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2];
+    const gain = Math.min(2.2, 125 / (sum / 1024 || 1));
+    if (gain > 1.1) img.style.filter = `brightness(${gain.toFixed(2)})`;
+  }
 }
 
 async function render(pages) {
@@ -87,6 +118,7 @@ async function render(pages) {
   await Promise.all(pages.map(async name => {
     const page = await browser.newPage({ viewport: { width: 1260, height: 900 } });
     await page.goto(`file://${out.startsWith('/') ? out : process.cwd() + '/' + out}/${name}.html`);
+    await page.evaluate(brighten);
     await page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 80, fullPage: true });
   }));
   await browser.close();
@@ -124,11 +156,16 @@ for (const [i, r] of routes.entries()) {
   for (const l of [...check.look, ...closures.map(c => 'CLOSURE: ' + c)]) console.log(`   LOOK: ${l}`);
 }
 writeFileSync(`${out}/vet.json`, JSON.stringify({ lat, lon, miles, workout, date: arg.date, start: arg.start, weather: day.hours, alerts: day.alerts, missing: day.missing, routes: results }));
-const pages = await Promise.all(routes.slice(0, finalists).map(async (r, i) => {
-  const { letter } = results[i], name = `sheet-${letter}`;
+const pages = (await Promise.all(routes.slice(0, finalists).map(async (r, i) => {
+  const { letter } = results[i], { spots, missed } = spotsOf(r, checkRoute(r, options));
   writeFileSync(`${out}/${letter}.gpx`, toGPX(r.points, `${miles} mi ${workout} ${letter}`, turnCues(r)));
-  writeFileSync(`${out}/${name}.html`, sheet(pack, r, letter, await Promise.all(spotsOf(r, checkRoute(r, options)).map(photo))));
-  return name;
-}));
+  results[i].noPhoto = missed;
+  return sheets(pack, r, letter, await Promise.all(spots.map(photo))).map((html, n) => {
+    const name = `sheet-${letter}${n || '-map'}`;
+    writeFileSync(`${out}/${name}.html`, html);
+    return name;
+  });
+}))).flat();
+for (const r of results) if (r.noPhoto?.length) console.log(`${r.letter}: no photo of the turns and crossings at mile ${r.noPhoto.join(', ')}`);
 await render(pages);
 console.log(`\n${routes.length} passed (${tried.join(', ')}). Look at ${pages.map(p => `${out}/${p}.jpg`).join(', ')}`);

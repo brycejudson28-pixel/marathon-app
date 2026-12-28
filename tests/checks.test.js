@@ -1,7 +1,7 @@
 // Good routes with one problem planted in each: the checks must catch every one.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findRoutes, edgesNear, turnCues, toGPX, KIND, FLAG } from '../routes/engine.js';
+import { findRoutes, routeThrough, edgesNear, turnCues, toGPX, KIND, FLAG } from '../routes/engine.js';
 import { checkRoute, sunset } from '../routes/checks.js';
 import { area } from './helpers.js';
 
@@ -115,4 +115,59 @@ test('watch file has the line and a named point at each turn', () => {
   assert.equal(gpx.match(/<wpt /g).length, cues.length);
   assert.equal(gpx.match(/<trkpt /g).length, r.points.length);
   assert.ok(gpx.includes('Easy 6 &lt;A&amp;B&gt;') && gpx.indexOf('<wpt') < gpx.indexOf('<trk>'));
+});
+
+// The rest are real cases that slipped through when the tool was first tried out.
+
+test('a busy road joined on one side and left on the other is a crossing, even 5 m apart', () => {
+  // Maple Drive and College Street meet East Streetsboro Street (SR 303) a few steps apart.
+  const maple = [41.2385, -81.4375], college = [41.2408, -81.43755];
+  for (const stops of [[maple, college], [college, maple]]) {
+    const r = routeThrough(pack, stops);
+    assert.ok(r.parts.some(p => p.name === 'East Streetsboro Street' && p.length < 10));
+    assert.equal(r.crossings.length, 1);
+  }
+});
+
+test('leaving a busy road on the side it was joined from is not a crossing', () => {
+  const r = routeThrough(pack, [[41.2400, -81.43755], [41.23996, -81.43309]]);
+  assert.equal(r.crossings.length, 0);
+});
+
+test('unproven service road is pointed out as a possible parking lot', () => {
+  const r = good(), p = longest(r), lot = plant(r, p, { kind: KIND.SERVICE, flags: 0, known: false, length: 160 });
+  const { look, spots } = checkRoute(lot);
+  assert.ok(look.some(l => l.startsWith('Service road or parking lot')));
+  assert.ok(spots.some(s => s.why === 'service road'));
+  assert.ok(!checkRoute(plant(r, p, { kind: KIND.SERVICE, flags: 0, known: true, length: 160 })).look.some(l => l.startsWith('Service road')));
+});
+
+test('a short out-and-back up a side street is pointed out and counted', () => {
+  // College Street, a few steps up Chapel Street and back, and on along College Street.
+  const r = routeThrough(pack, [[41.2470, -81.43755], [41.24555, -81.4380], [41.2440, -81.43755]]);
+  assert.equal(r.detours.length, 1);
+  assert.ok(r.repeat > .05);
+  assert.ok(checkRoute(r).look.some(l => l.startsWith('Doubles back')));
+});
+
+test('up one side of a street and down the other is doubling back', () => {
+  // North Oviatt Street has a sidewalk on each side.
+  const sides = routeThrough(pack, [[41.2445, -81.4389], [41.2465, -81.4389], [41.2445, -81.4387]]);
+  assert.ok(sides.detours.some(d => d.length > 200));
+});
+
+test('made loops have no dead-end spurs, and an out and back is not blamed for its turnaround', () => {
+  for (const miles of [4, 5, 6]) for (const r of findRoutes(pack, { ...start, miles, workout: 'easy', shape: 'loop', count: 4 }))
+    assert.ok(r.parts.every((p, i) => !i || p.edge !== r.parts[i - 1].edge || p.length < 5 || r.parts[i - 1].length < 5));
+  const back = findRoutes(pack, { ...start, miles: 5, workout: 'easy', shape: 'outback', count: 1 })[0];
+  assert.ok(!back.detours.some(d => Math.abs(d.at - back.miles * 1609.344 / 2) < 60));
+});
+
+test('a turn is named after the road that is joined, not a few steps of the old one', () => {
+  for (const r of findRoutes(pack, { ...start, miles: 5, workout: 'easy', shape: 'loop', count: 6 })) for (const c of turnCues(r)) {
+    const name = c.text.match(/ (?:onto|to stay on) (.*)/)?.[1];
+    if (!name) continue;
+    const next = r.parts.find(p => p.at >= c.mile * 1609.344 - .5 && p.length >= 25) || r.parts.at(-1);
+    assert.equal(name, next.name, `mile ${c.mile.toFixed(2)}: ${c.text}`);
+  }
 });

@@ -178,13 +178,13 @@ function buildGraph(pack, at, target, profile, known, avoid, liked, trail) {
   }
 
   // The nearest road that leads somewhere: private roads can leave small cut-off pieces near a start.
-  const group = new Map(), size = new Map();
-  const root = n => { let r = n; while (group.has(r) && group.get(r) !== r) r = group.get(r); group.set(n, r); return r; };
-  for (const e of ids) group.set(root(pack.u[e]), root(pack.v[e]));
-  for (const e of ids) { const r = root(pack.u[e]); size.set(r, (size.get(r) || 0) + pack.cm[e] / 100); }
+  const group = Int32Array.from(pack.node, (_, i) => i), size = new Float64Array(pack.node.length);
+  const root = n => { while (group[n] !== n) n = group[n] = group[group[n]]; return n; };
+  for (const e of ids) group[root(pack.u[e])] = root(pack.v[e]);
+  for (const e of ids) size[root(pack.u[e])] += pack.cm[e] / 100;
   let best = { d: Infinity };
   ids.forEach((e, slot) => {
-    if (size.get(root(pack.u[e])) < target) return;
+    if (size[root(pack.u[e])] < target) return;
     for (let i = pack.start[e]; i < pack.start[e + 1] - 1; i++) {
       const x0 = px(pack, i), y0 = py(pack, i), dx = px(pack, i + 1) - x0, dy = py(pack, i + 1) - y0;
       const t = Math.max(0, Math.min(1, ((sx - x0) * dx + (sy - y0) * dy) / (dx * dx + dy * dy || 1)));
@@ -644,7 +644,7 @@ export function routeThrough(pack, stops, options = {}) {
   }
   if (!edges.length) throw new Error('Those places are all in one spot.');
   const length = edges.reduce((sum, j) => sum + g.L[j], 0);
-  return { ...describe(g, edges, length, PROFILE[o.workout], o, at === g.S ? 0 : .5), shape: 'loop', workout: o.workout };
+  return { ...describe(g, edges, length, PROFILE[o.workout], o, o.shape === 'outback' ? .5 : 0), shape: o.shape || 'loop', workout: o.workout };
 }
 
 // ---------- turn points and GPX ----------

@@ -7,7 +7,8 @@ import { area, starts, haversineMiles } from './helpers.js';
 const RUNS = [[5, 'easy'], [10, 'easy'], [18, 'long'], [7, 'tempo']];
 
 /** Every route the engine considers must measure right, by three separate measurements, whether or not it passes the checks. */
-export function distanceTests(name) {
+/** `hilly`: tempo loops may find nothing more often, where hills and busy crossings rule them out. The default for tempo is an out and back. */
+export function distanceTests(name, { hilly = false } = {}) {
   const pack = area(name), from = starts(pack);
   for (const [miles, workout] of RUNS) for (const shape of Object.keys(SHAPES)) {
     test(`${name}: ${miles} mi ${workout} ${shape} from 10 starts`, t => {
@@ -32,7 +33,8 @@ export function distanceTests(name) {
       assert.ok(worst <= .05, `worst error ${worst}`);
       // Dead-end neighborhoods have no loop, and some are only reached by a busy road with no sidewalk.
       assert.ok(nothing.length <= (shape === 'outback' ? 0 : 2), `nothing found from ${nothing.length} starts`);
-      assert.ok(nothing.length + refused.length <= 4, `no pick from ${nothing.length + refused.length} starts`);
+      const allowed = hilly && workout === 'tempo' && shape !== 'outback' ? 6 : 4;
+      assert.ok(nothing.length + refused.length <= allowed, `no pick from ${nothing.length + refused.length} starts`);
     });
   }
 }

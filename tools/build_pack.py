@@ -283,16 +283,36 @@ ARCGIS = {
         box=(-84.82, 38.40, -80.52, 41.98),
         url='https://tims.dot.state.oh.us/ags/rest/services/Roadway_Information/Road_Inventory/MapServer/0/query',
         fields=['ROUTE_TYPE', 'SHOULDER_PVD_WIDTH_OUT_LT', 'SHOULDER_PVD_WIDTH_OUT_RT', 'SPEED_LIMIT_NBR', 'ADT_TOTAL_NBR']),
+    # DDOT roadway blocks. No shoulders in the city, but sidewalk widths for both sides.
+    'District of Columbia': dict(
+        box=(-77.12, 38.79, -76.90, 39.00),
+        url='https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_WebMercator/MapServer/163/query',
+        fields=['AADT', 'SPEEDLIMITS_IB', 'SPEEDLIMITS_OB', 'SIDEWALK_IB_WIDTH', 'SIDEWALK_OB_WIDTH']),
+    # Virginia DOT: speed limits and counts come as two layers, and shoulders are not published.
+    # Arlington looks after its own streets, so most of them are missing.
+    'Virginia': dict(
+        box=(-83.68, 36.54, -75.24, 39.47),
+        url='https://services.arcgis.com/p5v98VHDX9Atv3l7/arcgis/rest/services/VDOT_Posted_Speed_Limits/FeatureServer/0/query',
+        fields=['CAR_SPEED_LIMIT']),
+    'Virginia counts': dict(
+        box=(-83.68, 36.54, -75.24, 39.47),
+        url='https://services.arcgis.com/p5v98VHDX9Atv3l7/arcgis/rest/services/VDOT_Bidirectional_Traffic_Volume/FeatureServer/0/query',
+        fields=['ADT']),
 }
 
 
 def state_record(state, a):
-    """(shoulder in feet or None when not recorded, speed limit or 0, cars a day or 0)"""
+    """(shoulder in feet or None when not recorded, speed limit or 0, cars a day or 0, sidewalk on both sides)"""
     if state == 'Maryland':
         sides = [a['SHOULDER_WD_LT'], a['SHOULDER_WD_RT']]
         on_state_road = a['ROUTEID'][5:7] in ('MD', 'US', 'IS')
         width = max((w for w in sides if w is not None), default=0 if on_state_road else None)
         return width, 0 if a['SPEEDLIMIT_DERIVED'] else a['SPEED_LIMIT'] or 0, a['AADT'] or 0
+    if state == 'District of Columbia':
+        feet = [int(re.sub(r'\D', '', a[k] or '') or 0) for k in ('SIDEWALK_IB_WIDTH', 'SIDEWALK_OB_WIDTH')]
+        return None, max(a['SPEEDLIMITS_IB'] or 0, a['SPEEDLIMITS_OB'] or 0), a['AADT'] or 0, min(feet) >= 4
+    if state == 'Virginia': return None, int(a['CAR_SPEED_LIMIT'] or 0), 0
+    if state == 'Virginia counts': return None, 0, int(a['ADT'] or 0)
     sides = [w for w in (a['SHOULDER_PVD_WIDTH_OUT_LT'], a['SHOULDER_PVD_WIDTH_OUT_RT']) if w is not None]
     return min(sides, default=None), a['SPEED_LIMIT_NBR'] or 0, a['ADT_TOTAL_NBR'] or 0
 
@@ -410,7 +430,7 @@ def fetch_state_roads(box):
         if outside(box, src['box']): continue
         for a, lines in ask_arcgis(src['url'], box, src['fields']):
             out += [(state_record(state, a), line) for line in lines]
-        credit.append(f'{state} DOT')
+        if state != 'Virginia counts': credit.append(f'{state} DOT')
     for area, read, name in ((KY_BOX, kentucky, 'Kentucky Transportation Cabinet'), (PA_BOX, pennsylvania, 'PennDOT')):
         got = [] if outside(box, area) else read(box)
         if got: out += got; credit.append(name)
@@ -436,12 +456,16 @@ def mark_state_roads(edges, records, kx, ky):
     for i, e in enumerate(edges):
         if not RESIDENTIAL <= e[2] <= PRIMARY: continue
         p, h = with_heading(e[6], 10, kx, ky)
-        d, near = tree.query(p, k=6, distance_upper_bound=18)
+        d, near = tree.query(p, k=8, distance_upper_bound=18)
         found = []
         for row in range(len(p)):
-            for dist, j in zip(d[row], near[row]):
-                # Same road, not a cross street: the two must point the same way, give or take 30 degrees.
-                if dist < 18 and abs(math.sin(h[row] - turn[j])) < .5: found.append(records[owner[j]][0]); break
+            # Same road, not a cross street: the two must point the same way, give or take 30 degrees.
+            same = [records[owner[j]][0] for dist, j in zip(d[row], near[row]) if dist < 18 and abs(math.sin(h[row] - turn[j])) < .5]
+            if not same: continue
+            best = same[0]
+            # Where one layer has the speed limit and another the count, take each from the nearest that has it.
+            if best[0] is None: best = (None, *(next((s[k] for s in same if s[0] is None and s[k]), 0) for k in (1, 2)), *best[3:])
+            found.append(best)
         if len(found) < len(p) * .6: continue
         speed[i] = np.median([f[1] for f in found])
         cars[i] = min(65535, np.median([f[2] for f in found]) // 10)
@@ -450,6 +474,7 @@ def mark_state_roads(edges, records, kx, ky):
         if len(known) >= len(found) * .6:
             shoulder[i] = min(254, np.median(known))
             wide[i] = round(100 * np.mean([w >= need for w in known]))
+        if np.mean([len(f) > 3 and f[3] for f in found]) > .7: e[4] |= F_HAS_SIDEWALK
         if 0 < int(cars[i]) * 10 < QUIET_CARS: e[4] |= F_QUIET
         elif e[2] in (UNCLASSIFIED, TERTIARY) and (speed[i] >= 45 or cars[i] >= 800): e[4] |= F_FAST
     return shoulder, wide, speed, cars
