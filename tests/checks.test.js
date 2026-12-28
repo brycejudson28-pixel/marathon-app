@@ -48,6 +48,14 @@ test('medium road with fast traffic counts as busy', () => {
   assert.deepEqual(failed(plant(r, p, { kind: KIND.TERTIARY, flags: FLAG.FAST, known: false, wide: 0 })), ['Busy roads']);
 });
 
+test('a counted quiet road is not busy, whatever the map calls it', () => {
+  const r = good(), p = longest(r), road = { known: false, wide: 0, shoulder: 2, cars: 300, length: 800 };
+  const route = plant(r, p, { ...road, kind: KIND.SECONDARY, flags: FLAG.QUIET });
+  assert.deepEqual(failed(route), []);
+  assert.ok(checkRoute(route).look.some(l => l.includes('300 cars a day')));
+  assert.deepEqual(failed(plant(r, p, { ...road, kind: KIND.SECONDARY, flags: 0 })), ['Busy roads']);
+});
+
 test('Ritchie Highway: long wide stretches pass, but its shoulderless ones never do', () => {
   const map = area('annapolis'), on = [];
   for (let e = 0; e < map.edges; e++) if (/Ritchie Highway/.test(map.names[map.name[e]])) on.push(e);

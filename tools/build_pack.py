@@ -5,9 +5,11 @@
 
 Roads come from Overture Maps (OpenStreetMap data, ODbL), heights from the AWS
 terrain tiles. Output: routes/packs/<name>.bin.gz, read by routes/engine.js.
-Needs: pip install pyarrow requests shapely numpy scipy pyproj pillow
+Needs: pip install pyarrow requests shapely numpy scipy pyproj pillow pyshp
+
+A map of a place you travel to shows where you will be: build it with --out DIR, outside this public repo.
 """
-import collections, gzip, io, json, math, os, re, struct, sys, urllib.parse
+import argparse, collections, gzip, io, json, math, os, re, struct, sys, urllib.parse, zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -15,9 +17,10 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 import requests
+import shapefile
 import shapely
 from PIL import Image
-from pyproj import Geod
+from pyproj import Geod, Transformer
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
@@ -34,9 +37,10 @@ CLASS = {'path': PATH, 'cycleway': CYCLEWAY, 'footway': FOOTWAY, 'pedestrian': P
          'unclassified': UNCLASSIFIED, 'tertiary': TERTIARY, 'secondary': SECONDARY,
          'primary': PRIMARY, 'service': SERVICE}
 SURFACE = {'paved': 1, 'paving_stones': 1, 'metal': 1, 'gravel': 2, 'unpaved': 2, 'dirt': 3}
-F_PRIVATE, F_LIMITED, F_BRIDGE, F_HAS_SIDEWALK, F_ALONG_BUSY, F_GATE, F_FAST = 1, 2, 4, 8, 16, 32, 64
+F_PRIVATE, F_LIMITED, F_BRIDGE, F_HAS_SIDEWALK, F_ALONG_BUSY, F_GATE, F_FAST, F_QUIET = 1, 2, 4, 8, 16, 32, 64, 128
 N_SIGNAL, N_CROSSING = 1, 2
 BUSY = (SECONDARY, PRIMARY)
+QUIET_CARS = 750  # a day, from a state count: about one a minute at the busiest hour
 
 
 # ---------- download ----------
@@ -293,29 +297,124 @@ def state_record(state, a):
     return min(sides, default=None), a['SPEED_LIMIT_NBR'] or 0, a['ADT_TOTAL_NBR'] or 0
 
 
-def fetch_state_roads(box):
-    out = []
-    for state, src in ARCGIS.items():
-        b = src['box']
-        if box[0] > b[2] or box[2] < b[0] or box[1] > b[3] or box[3] < b[1]: continue
+def outside(box, area):
+    return box[0] > area[2] or box[2] < area[0] or box[1] > area[3] or box[3] < area[1]
 
-        def ask(**more):
-            for _ in range(4):
-                try:
-                    got = requests.post(src['url'], data={'f': 'json', **more}, timeout=60).json()
-                    if 'error' not in got: return got
-                except (requests.RequestException, ValueError): pass
-            raise IOError(f'{state} road records did not answer')
-        ids = ask(where='1=1', geometry=','.join(map(str, box)), geometryType='esriGeometryEnvelope',
-                  inSR=4326, returnIdsOnly='true')['objectIds'] or []
-        parts = [ids[i:i + 250] for i in range(0, len(ids), 250)]
-        with ThreadPoolExecutor(8) as ex:
-            for got in ex.map(lambda p: ask(objectIds=','.join(map(str, p)), outFields=','.join(src['fields']), outSR=4326,
-                                            returnGeometry='true', geometryPrecision=6), parts):
-                for f in got['features']:
-                    for path in (f.get('geometry') or {}).get('paths', []):
-                        if len(path) > 1: out.append((state_record(state, f['attributes']), np.array([p[:2] for p in path])))
+
+def ask_arcgis(url, box, fields):
+    """Every record of an ArcGIS layer that touches the box, as (attributes, lines)."""
+    def ask(**more):
+        for _ in range(4):
+            try:
+                got = requests.post(url, data={'f': 'json', **more}, timeout=60).json()
+                if 'error' not in got: return got
+            except (requests.RequestException, ValueError): pass
+        raise IOError(f'road records did not answer: {url}')
+    ids = ask(where='1=1', geometry=','.join(map(str, box)), geometryType='esriGeometryEnvelope',
+              inSR=4326, returnIdsOnly='true')['objectIds'] or []
+    parts = [ids[i:i + 250] for i in range(0, len(ids), 250)]
+    with ThreadPoolExecutor(8) as ex:
+        for got in ex.map(lambda p: ask(objectIds=','.join(map(str, p)), outFields=','.join(fields), outSR=4326,
+                                        returnGeometry='true', geometryPrecision=6), parts):
+            for f in got['features']:
+                yield f['attributes'], [np.array([p[:2] for p in path]) for path in (f.get('geometry') or {}).get('paths', []) if len(path) > 1]
+
+
+def cut_by_measure(points, measures, a, b):
+    """The part of a line between two mileposts."""
+    if measures[0] > measures[-1]: points, measures = points[::-1], measures[::-1]
+    return cut(points, measures, a, b)
+
+
+def join_records(widths, counts):
+    """Shoulders and traffic counts come as separate layers cut at different mileposts: line them up.
+    widths: (route, from, to, side, feet, points, measures); counts: (route, from, to, cars a day)."""
+    out, sides, cars = [], collections.defaultdict(list), collections.defaultdict(list)
+    for w in widths: sides[w[0]].append(w)
+    for c in counts: cars[c[0]].append(c)
+    for route, rows in sides.items():
+        marks = sorted({m for r in rows + cars[route] for m in r[1:3]})
+        for a, b in zip(marks, marks[1:]):
+            mid, here = (a + b) / 2, {}
+            if b - a < 1e-4: continue
+            for w in rows:
+                if w[1] <= mid <= w[2]: here[w[3]] = w
+            if not here: continue
+            w = next(iter(here.values()))
+            count = next((c[3] for c in cars[route] if c[1] <= mid <= c[2]), 0)
+            # Both sides must be good, because a run may use either. A side with no record counts as none.
+            feet = min(h[4] for h in here.values()) if len(here) > 1 else 0
+            out.append(((feet, 0, count), cut_by_measure(w[5], w[6], a, b)))
     return out
+
+
+KY_BOX = (-89.58, 36.49, -81.96, 39.15)
+KY_URL = 'https://transportation.ky.gov/Planning/Highway%20Information%20System%20Extracts/{}.zip'
+
+
+def kentucky(box):
+    """Kentucky Transportation Cabinet road inventory, refreshed weekly. State roads only, no speed limits."""
+    def layer(name):
+        r = requests.get(KY_URL.format(name), timeout=120)
+        r.raise_for_status()
+        z = zipfile.ZipFile(io.BytesIO(r.content))
+        part = lambda ext: io.BytesIO(z.read(f'{name}.{ext}'))
+        proj = z.read(f'{name}.prj').decode()
+        x, y = Transformer.from_crs(4326, proj, always_xy=True).transform([box[0], box[2], box[0], box[2]], [box[1], box[1], box[3], box[3]])
+        back = Transformer.from_crs(proj, 4326, always_xy=True)
+        for s in shapefile.Reader(shp=part('shp'), shx=part('shx'), dbf=part('dbf')).iterShapeRecords(bbox=[min(x), min(y), max(x), max(y)]):
+            yield s.record.as_dict(), s.shape, back
+    with ThreadPoolExecutor(2) as ex: shoulders, traffic = ex.map(lambda n: list(layer(n)), ('SH', 'TF'))
+    widths = []
+    for a, shape, back in shoulders:
+        side = {'CR': 'right', 'NR': 'left'}.get(a['X_SECT'])  # CL and NL are the median
+        if not side: continue
+        # "Combination" widths are mostly grass or gravel: 8 ft ones measured 2 to 3 ft of pavement in aerial photos.
+        kind = a['D_SHLDTYPE'].strip()
+        feet = a['SHLDWID'] if kind in ('Asphalt', 'Concrete') else min(2, a['SHLDWID']) if 'Combination' in kind else 0
+        ends = [*shape.parts, len(shape.points)]
+        for i, j in zip(ends, ends[1:]):
+            if j - i < 2: continue
+            points, m = np.c_[back.transform(*np.array(shape.points[i:j]).T)], np.array(shape.m[i:j], float)
+            widths.append((a['RT_UNIQUE'], m.min(), m.max(), side, feet, points, m))
+    counts = [(a['RT_UNIQUE'], a['BEGIN_MP'], a['END_MP'], max(a['LASTCNT'] or 0, a['ADTPRIOR'] or 0)) for a, _, _ in traffic]
+    return join_records(widths, counts)
+
+
+PA_BOX = (-80.52, 39.72, -74.69, 42.27)
+PA_URL = 'https://mapservices.pasda.psu.edu/server/rest/services/pasda/PennDOT/MapServer/{}/query'
+
+
+def pennsylvania(box):
+    """PennDOT roadway management records on PASDA, refreshed monthly. State roads only, no speed limits."""
+    span = ['NLF_ID', 'SIDE_IND', 'CUM_OFFSET', 'CUM_OFFS_1']
+    route = lambda a: (a['NLF_ID'], a['SIDE_IND'])
+    along = lambda line: np.r_[0, np.cumsum(GEOD.inv(line[:-1, 0], line[:-1, 1], line[1:, 0], line[1:, 1])[2])]
+    widths, counts, local = [], [], []
+    for a, lines in ask_arcgis(PA_URL.format(33), box, [*span, 'SHLD_SIDE_', 'SHLD_PAVE_']):
+        lo, hi = a['CUM_OFFSET'], a['CUM_OFFS_1']
+        if len(lines) != 1 or hi <= lo: continue
+        d = along(lines[0])
+        if d[-1]: widths.append((route(a), lo, hi, a['SHLD_SIDE_'], a['SHLD_PAVE_'] or 0, lines[0], lo + (hi - lo) * d / d[-1]))
+    for a, lines in ask_arcgis(PA_URL.format(5), box, [*span, 'CUR_AADT']):
+        counts.append((route(a), a['CUM_OFFSET'], a['CUM_OFFS_1'], a['CUR_AADT'] or 0))
+        local += [(route(a), ((None, 0, a['CUR_AADT'] or 0), line)) for line in lines]
+    recorded = {w[0] for w in widths}
+    return join_records(widths, counts) + [record for key, record in local if key not in recorded]
+
+
+def fetch_state_roads(box):
+    """(records, credits) from every state that the area touches."""
+    out, credit = [], []
+    for state, src in ARCGIS.items():
+        if outside(box, src['box']): continue
+        for a, lines in ask_arcgis(src['url'], box, src['fields']):
+            out += [(state_record(state, a), line) for line in lines]
+        credit.append(f'{state} DOT')
+    for area, read, name in ((KY_BOX, kentucky, 'Kentucky Transportation Cabinet'), (PA_BOX, pennsylvania, 'PennDOT')):
+        got = [] if outside(box, area) else read(box)
+        if got: out += got; credit.append(name)
+    return out, credit
 
 
 def with_heading(line, step, kx, ky):
@@ -351,7 +450,8 @@ def mark_state_roads(edges, records, kx, ky):
         if len(known) >= len(found) * .6:
             shoulder[i] = min(254, np.median(known))
             wide[i] = round(100 * np.mean([w >= need for w in known]))
-        if e[2] in (UNCLASSIFIED, TERTIARY) and (speed[i] >= 45 or cars[i] >= 800): e[4] |= F_FAST
+        if 0 < int(cars[i]) * 10 < QUIET_CARS: e[4] |= F_QUIET
+        elif e[2] in (UNCLASSIFIED, TERTIARY) and (speed[i] >= 45 or cars[i] >= 800): e[4] |= F_FAST
     return shoulder, wide, speed, cars
 
 
@@ -386,12 +486,17 @@ def heights(lon, lat, z=13):
 # ---------- write ----------
 
 def main():
-    name, box = sys.argv[1], tuple(map(float, sys.argv[2:6]))
+    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    args.add_argument('name')
+    args.add_argument('box', nargs=4, type=float, metavar=('WEST', 'SOUTH', 'EAST', 'NORTH'))
+    args.add_argument('--out', default=os.path.join(os.path.dirname(__file__), '..', 'routes', 'packs'))
+    args = args.parse_args()
+    name, box = args.name, tuple(args.box)
     release = newest_release()
     with ThreadPoolExecutor(3) as ex:
         records = ex.submit(fetch_state_roads, box)
         rows, objects = ex.map(lambda what: fetch(release, box, *what), (SEGMENTS, OBJECTS))
-        records = records.result()
+        records, state_credit = records.result()
     lat0 = (box[1] + box[3]) / 2
     kx, ky = 111320 * math.cos(math.radians(lat0)), 111000
     edges = merge_chains(main_component(to_edges(rows)))
@@ -434,10 +539,10 @@ def main():
     head = {'format': 1, 'area': name, 'box': box, 'release': release, 'nodes': len(ids),
             'base': base.tolist(), 'names': list(names),
             'arrays': [[k, a.dtype.name, len(a)] for k, a in arrays.items()],
-            'credit': '© OpenStreetMap contributors, Overture Maps Foundation' + (', Maryland DOT, Ohio DOT' if records else '')}
+            'credit': '© OpenStreetMap contributors, Overture Maps Foundation' + ''.join(', ' + c for c in state_credit)}
     text = json.dumps(head, ensure_ascii=False).encode()
     text += b' ' * (-len(text) % 4)
-    out = os.path.join(os.path.dirname(__file__), '..', 'routes', 'packs', name + '.bin.gz')
+    out = os.path.join(args.out, name + '.bin.gz')
     body = struct.pack('<I', len(text)) + text + b''.join(a.tobytes() for a in arrays.values())
     with open(out, 'wb') as f: f.write(gzip.compress(body, 9, mtime=0))
     miles = lambda pick: round(length[pick].sum() / 1609.344)

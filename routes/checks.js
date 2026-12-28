@@ -83,8 +83,11 @@ export function checkRoute(r, options = {}) {
     const speed = Math.max(...busy.shouldered.map(p => p.speed)), cars = Math.max(...busy.shouldered.map(p => p.cars));
     look.push(`${busy.detail}${speed ? `, limit ${speed} mph` : ''}${cars ? `, about ${cars.toLocaleString('en-US')} cars a day` : ''}. Check the gaps at turn lanes`);
   }
-  const medium = r.parts.filter(p => (p.kind === KIND.TERTIARY || p.kind === KIND.UNCLASSIFIED) && !isBusy(p.kind, p.flags) && !(p.flags & FLAG.HAS_SIDEWALK) && p.wide < WIDE_ENOUGH && !p.known);
-  if (total(medium) > 160) look.push(`${miles(total(medium))} on medium roads with no mapped sidewalk: ${places(medium)}`);
+  const medium = r.parts.filter(p => p.kind >= KIND.UNCLASSIFIED && p.kind <= KIND.PRIMARY && !isBusy(p.kind, p.flags) && !(p.flags & FLAG.HAS_SIDEWALK) && p.wide < WIDE_ENOUGH && !p.known);
+  if (total(medium) > 160) {
+    const cars = Math.max(...medium.map(p => p.cars));
+    look.push(`${miles(total(medium))} on open road with no sidewalk or wide shoulder${cars ? `, up to ${cars.toLocaleString('en-US')} cars a day` : ''}: ${places(medium)}. Check the curves`);
+  }
   const small = r.crossings.filter(c => !c.major && !c.marked && !c.known);
   if (small.length) look.push(`Busy road crossed with no mapped crossing at mile ${small.map(at).join(', ')}`);
   const vague = r.parts.filter(p => !p.surface && UNLIT.has(p.kind) && !p.known);

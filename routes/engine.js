@@ -10,7 +10,7 @@ export const KIND = { PATH: 0, CYCLEWAY: 1, FOOTWAY: 2, SIDEWALK: 3, CROSSWALK: 
   RESIDENTIAL: 7, UNCLASSIFIED: 8, TERTIARY: 9, SECONDARY: 10, PRIMARY: 11, SERVICE: 12 };
 export const KIND_NAME = ['path', 'bike path', 'footpath', 'sidewalk', 'crosswalk', 'pedestrian street', 'track',
   'neighborhood street', 'minor road', 'medium road', 'busy road', 'major road', 'service road'];
-export const FLAG = { PRIVATE: 1, LIMITED: 2, BRIDGE: 4, HAS_SIDEWALK: 8, ALONG_BUSY: 16, GATE: 32, FAST: 64 };
+export const FLAG = { PRIVATE: 1, LIMITED: 2, BRIDGE: 4, HAS_SIDEWALK: 8, ALONG_BUSY: 16, GATE: 32, FAST: 64, QUIET: 128 };
 export const NODE = { SIGNAL: 1, CROSSING: 2 };
 export const SURFACE_NAME = ['unknown', 'paved', 'gravel', 'dirt'];
 
@@ -26,8 +26,9 @@ const PROFILE = {
 };
 export const WORKOUTS = Object.keys(PROFILE);
 
-// A medium road with state-recorded fast or heavy traffic (FLAG.FAST) counts as busy too.
-export const isBusy = (kind, flags) => kind === KIND.SECONDARY || kind === KIND.PRIMARY || !!(flags & FLAG.FAST);
+// What traffic really does beats the class on the map: a medium road with state-recorded fast or heavy traffic
+// (FLAG.FAST) counts as busy, and a "busy" one where the state counts under 750 cars a day (FLAG.QUIET) does not.
+export const isBusy = (kind, flags) => !(flags & FLAG.QUIET) && (kind === KIND.SECONDARY || kind === KIND.PRIMARY || !!(flags & FLAG.FAST));
 // Share of a road that needs a wide shoulder before it counts as one, and what running it then costs.
 export const WIDE_ENOUGH = 75;
 const SHOULDER_COST = 2;
@@ -151,6 +152,7 @@ function edgeCost(pack, e, profile, known, liked) {
   const k = pack.kind[e], f = pack.flags[e], s = pack.surface[e];
   if (f & FLAG.PRIVATE && !known) return Infinity;
   let c = f & FLAG.HAS_SIDEWALK && WITH_SIDEWALK[k] || BASE_COST[k];
+  if (f & FLAG.QUIET) c = Math.min(c, BASE_COST[KIND.TERTIARY]);
   if (isBusy(k, f) && !(f & FLAG.HAS_SIDEWALK)) c = pack.wide[e] >= WIDE_ENOUGH ? SHOULDER_COST : Math.max(c, BASE_COST[KIND.SECONDARY]);
   // Roads Bryce likes rank higher, but liking one never hides a missing shoulder.
   if (liked && c <= SHOULDER_COST) c = Math.min(c, 1.4) * .8;
