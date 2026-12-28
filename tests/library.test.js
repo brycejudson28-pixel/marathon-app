@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { findRoutes, measureLine, MILE } from '../routes/engine.js';
 import { checkRoute } from '../routes/checks.js';
-import { choicesFor, newIsDue, pointsOf, regulars, runOf, toRecord } from '../routes/library.js';
+import { choicesFor, newIsDue, placed, pointsOf, regulars, runOf, toRecord } from '../routes/library.js';
 import { lock, makeKey, unlock } from '../routes/lock.js';
 import { area } from './helpers.js';
 
@@ -91,27 +91,33 @@ test('the book tool: add, plan a day, publish, and take ratings back', async () 
   tool('publish', '--out', dir + '/locked.json');
   let got = await unlock(readFileSync(dir + '/locked.json', 'utf8'), phone);
   assert.deepEqual([got.routes.map(r => r.id), got.routes[0].watch, got.days[soon].picks], [['first-loop', 'second-loop'], ['Ice', 'Dogs'], ['second-loop']]);
+  assert.deepEqual([got.starts, got.rules], [[{ id: 'home', name: 'Home' }], {}], 'no start spot, past run or preference in the file');
+  assert.ok(Math.abs(placed(got).starts[0].lat - start.lat) < .001, 'the phone finds the start from the route');
   const sent = { log: [{ id: 'l1', route: 'second-loop', date: soon, workout: 'easy', thumb: 'up', why: '' }], rules: [{ id: 'x1', rule: 'avoid', route: 'first-loop', miles: .3, line: '_p~iF~ps|U_ulLnnqC', date: soon }], status: { 'second-loop': { id: 's1', to: 'regular' }, 'first-loop': { id: 's2', to: 'out' } } };
   writeFileSync(dir + '/ratings.txt', `Route ratings from the app:\nSecond loop, good\n\nroute-ratings ${JSON.stringify(sent)}\n`);
   assert.match(tool('ratings', '--from', dir + '/ratings.txt'), /Second loop: good/);
   assert.equal(tool('ratings', '--from', dir + '/ratings.txt').includes('avoid'), false, 'sending twice counts once');
   tool('publish', '--out', dir + '/locked.json');
   got = await unlock(readFileSync(dir + '/locked.json', 'utf8'), phone);
-  assert.deepEqual([got.routes.map(r => r.id + ' ' + r.status), got.rules.avoid.length, got.got], [['second-loop regular'], 1, ['l1', 'x1', 's2', 's1'].sort((a, b) => got.got.indexOf(a) - got.got.indexOf(b))]);
+  assert.deepEqual([got.routes.map(r => r.id + ' ' + r.status), got.rules, got.got], [['second-loop regular'], {}, ['l1', 'x1', 's2', 's1'].sort((a, b) => got.got.indexOf(a) - got.got.indexOf(b))]);
 });
 
 test('the book can be handed to another project without anyone else reading it', () => {
   const dir = mkdtempSync(tmpdir() + '/book-'), tool = (book, a, ...rest) => execFileSync('node', ['tools/book.mjs', a, '--book', `${dir}/${book}.json`, ...rest], { encoding: 'utf8', stdio: 'pipe' });
-  tool('mine', 'start', '--id', 'home', '--name', 'Secret Street', '--lat', '41.24', '--lon', '-81.44');
+  const routes = found().map((r, i) => ({ ...toRecord(r, checkRoute(r)), id: `loop-${i}`, name: 'Loop', start: 'home', status: 'regular' }));
+  const mine = { phones: ['x'], starts: [{ id: 'home', name: 'Secret Street', lat: 41.24, lon: -81.44 }], known: ['_p~iF~ps|U_ulLnnqC'], roads: [{ rule: 'avoid', why: 'Secret' }], routes, settings: { every: 5, drive: 15 } };
+  writeFileSync(dir + '/mine.json', JSON.stringify(mine));
   const code = tool('theirs', 'key', '--key', dir + '/key.json').trim();
   assert.equal(tool('theirs', 'key', '--key', dir + '/key.json').trim(), code, 'asking again keeps the key');
   tool('mine', 'hand', '--to', code, '--out', dir + '/handed.json');
-  assert.ok(!readFileSync(dir + '/handed.json', 'utf8').includes('Secret'));
+  tool('theirs', 'pair', '--code', code); // any pairing code will do: a phone paired first stays paired
   const take = key => tool('theirs', 'take', '--key', `${dir}/${key}.json`, '--from', dir + '/handed.json');
   tool('other', 'key', '--key', dir + '/wrong.json');
   assert.throws(() => take('wrong'), /not locked for this key/);
   take('key');
-  assert.deepEqual(JSON.parse(readFileSync(dir + '/theirs.json')), JSON.parse(readFileSync(dir + '/mine.json')));
-  assert.throws(() => take('key'), /already a book/);
+  const theirs = JSON.parse(readFileSync(dir + '/theirs.json', 'utf8'));
+  assert.deepEqual([theirs.routes, theirs.settings, theirs.phones], [JSON.parse(JSON.stringify(routes)), mine.settings, [code]]);
+  assert.deepEqual([theirs.starts.map(s => s.name), theirs.known, theirs.roads], [['home'], [], []], 'only routes are handed over');
+  assert.throws(() => take('key'), /already has routes/);
   assert.throws(() => execFileSync('node', ['tools/book.mjs', 'key', '--book', dir + '/x.json', '--key', 'routes/key.json'], { stdio: 'pipe' }), /public repo/);
 });

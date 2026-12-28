@@ -77,6 +77,12 @@ export function runOf(day) {
 
 const DAY = 864e5, HARD = new Set(['tempo', 'intervals']);
 export const NEAR = .3; // miles a regular may differ from the plan. The app always shows the real distance.
+/** Starts without a place get the first point of a route that begins there, so a published file never needs to list them. */
+export const placed = book => ({ ...book, starts: book.starts.map(s => {
+  const r = s.lat == null && book.routes.find(x => x.start === s.id);
+  return r ? { ...s, lat: pointsOf(r)[0][0], lon: pointsOf(r)[0][1] } : s;
+}).filter(s => s.lat != null) });
+
 /** What the runner did with a route on the phone beats what the last book says about it. */
 export const statusOf = (route, mine = {}) => mine[route.id] || route.status;
 

@@ -1,6 +1,6 @@
 // The Routes section of the training app: shows vetted routes, makes last-minute ones on the phone, and collects ratings.
 import { MILE, SHAPES, WORKOUTS, metres, toGPX } from './engine.js';
-import { choicesFor, closedOn, newIsDue, packLine, pointsOf, runOf, runsAlong, statusOf } from './library.js';
+import { choicesFor, closedOn, newIsDue, packLine, placed, pointsOf, runOf, runsAlong, statusOf } from './library.js';
 import { makeKey, unlock } from './lock.js';
 import { boxAround } from './area.js';
 import { drop, load, save } from './store.js';
@@ -44,11 +44,11 @@ async function sync() {
     const book = await unlock(await r.text(), S.key);
     if (!book) { S.problem = 'The newest routes were not locked for this phone. Send Claude the pairing code below.'; return; }
     S.problem = '';
-    S.book = { ...EMPTY, ...book };
-    // Claude has these ratings now, and has put its own version of the status and rules in the book.
+    S.book = placed({ ...EMPTY, ...book });
+    // Claude has these ratings now. Its status is in the book; marked stretches stay here, because the book never carries them.
     const got = new Set(book.got);
     S.mine.log = S.mine.log.map(l => got.has(l.id) ? { ...l, sent: true } : l);
-    S.mine.rules = S.mine.rules.filter(r => !got.has(r.id));
+    S.mine.rules = S.mine.rules.map(r => got.has(r.id) ? { ...r, sent: true } : r);
     for (const [id, s] of Object.entries(S.mine.status)) if (got.has(s.id)) delete S.mine.status[id];
     if (got.has(S.mine.tuned)) S.mine.tuned = '';
     await Promise.all([save('book', S.book), keep()]);
@@ -65,7 +65,7 @@ const LONG = 12;
 const drives = run => run.miles < LONG ? [] : S.trailheads.filter(t => t.drive <= S.mine.drive && !starts().some(s => s.id === t.id) && (!starts().length || starts().some(s => metres(s.lat, s.lon, t.lat, t.lon) < 30000)));
 const startOf = id => [...starts(), ...S.trailheads].find(s => s.id === id);
 const areaAt = (lat, lon) => S.areas.find(a => lon > a.box[0] && lon < a.box[2] && lat > a.box[1] && lat < a.box[3]);
-const waiting = () => [...S.mine.log.filter(l => !l.sent), ...S.mine.rules, ...Object.values(S.mine.status), ...(S.mine.tuned ? [1] : [])].length;
+const waiting = () => [...S.mine.log.filter(l => !l.sent), ...S.mine.rules.filter(r => !r.sent), ...Object.values(S.mine.status), ...(S.mine.tuned ? [1] : [])].length;
 
 // ---------- the engine, on its own thread ----------
 
@@ -306,10 +306,10 @@ async function send(r) {
 
 /** Ratings as text Bryce can paste or share to Claude. The line at the end is for tools/book.mjs. */
 function ratings() {
-  const log = S.mine.log.filter(l => !l.sent), data = { log, rules: S.mine.rules, status: S.mine.status, tuned: S.mine.tuned, saved: S.mine.saved.filter(r => S.mine.status[r.id] && !S.book.routes.some(b => b.id === r.id)), every: S.mine.every, drive: S.mine.drive };
+  const log = S.mine.log.filter(l => !l.sent), rules = S.mine.rules.filter(r => !r.sent), data = { log, rules, status: S.mine.status, tuned: S.mine.tuned, saved: S.mine.saved.filter(r => S.mine.status[r.id] && !S.book.routes.some(b => b.id === r.id)), every: S.mine.every, drive: S.mine.drive };
   const name = id => allRoutes().find(r => r.id === id)?.name || id;
   const lines = [...log.map(l => `${dayName(l.date)}: ${name(l.route)}, ${l.thumb === 'up' ? 'good' : 'would not run again'}${l.why ? ` (${l.why})` : ''}`),
-    ...S.mine.rules.map(r => `${r.rule === 'like' ? 'Likes' : 'Never again'}: ${r.miles} mi on ${name(r.route)}`),
+    ...rules.map(r => `${r.rule === 'like' ? 'Likes' : 'Never again'}: ${r.miles} mi on ${name(r.route)}`),
     ...(S.mine.tuned ? [`Settings: a new route every ${S.mine.every || 'never'} easy runs, drives up to ${S.mine.drive} min`] : []),
     ...Object.entries(S.mine.status).map(([id, s]) => `${name(id)}: ${s.to === 'regular' ? 'add to regulars' : 'take out of regulars'}`)];
   return `Route ratings from the app for the Marathon project:\n${lines.join('\n')}\n\nroute-ratings ${JSON.stringify(data)}`;
