@@ -15,7 +15,7 @@
 //   recheck  --route id --date .. --start 15:30 [--pace 9:00]    weather, daylight and closures, before the run
 //   list
 //   key      --key /private/key.json          make the key that lets a project take over a book. Prints its code, which is safe to share
-//   hand     --to CODE [--out routes/book.locked.json]           lock the whole book for that code
+//   hand     --to CODE [--out routes/book.locked.json]           lock the routes, and nothing else in the book, for that code
 //   take     --key /private/key.json [--from routes/book.locked.json]    open it as a new book
 //   publish  [--out routes/locked.json]       write the locked file. This is the only file here made for the public repo
 //
@@ -25,11 +25,10 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { WORKOUTS, metres } from '../routes/engine.js';
-import { packLine, pointsOf } from '../routes/library.js';
+import { pointsOf } from '../routes/library.js';
 import { lock, toBytes, toText, unlock } from '../routes/lock.js';
 import { closuresOn, printDay, theDay } from './day.mjs';
-import { packFor } from './packs.mjs';
-import { edgesOf, runLines } from './prefs.mjs';
+import { runLines } from './prefs.mjs';
 
 const STATUS = ['regular', 'new', 'once', 'out'], REPO = fileURLToPath(new URL('..', import.meta.url));
 const stop = text => { console.error(text); process.exit(2); };
@@ -61,15 +60,20 @@ const commands = {
     console.log(code);
   },
   async hand() {
-    const text = await lock(book, [need('to').trim()]);
+    const text = await lock({ routes: book.routes, settings: book.settings }, [need('to').trim()]);
     writeFileSync(arg.out || HANDED, text);
-    console.log(`The whole book, locked for that code: ${arg.out || HANDED}`);
+    console.log(`${book.routes.length} routes, locked for that code: ${arg.out || HANDED}. Starts, past runs and preferences are not in it`);
   },
   async take() {
-    if (existsSync(file)) stop('There is already a book there. Move it away first, so nothing in it is lost.');
+    if (book.routes.length || book.starts.length) stop('That book already has routes or starts. Move it away first, so nothing in it is lost.');
     const { code, jwk } = JSON.parse(readFileSync(secret(), 'utf8')), privateKey = await crypto.subtle.importKey('jwk', jwk, CURVE, false, ['deriveBits']);
     Object.assign(book, await unlock(readFileSync(arg.from || HANDED, 'utf8'), { privateKey, code }) || stop('That file was not locked for this key.'));
-    console.log(`${book.routes.length} routes, ${book.starts.length} starts and ${book.known.length} past runs`);
+    const trailheads = JSON.parse(readFileSync(`${REPO}routes/trailheads.json`, 'utf8'));
+    for (const id of new Set(book.routes.map(r => r.start))) {
+      const [lat, lon] = pointsOf(book.routes.find(r => r.start === id))[0], { name, drive, parking, hours, water, toilets } = trailheads.find(t => t.id === id) || { name: id };
+      put(book.starts, { id, name, lat, lon, ...(drive && { drive, parking, hours, water, toilets }) });
+    }
+    console.log(`${book.routes.length} routes from ${book.starts.map(s => s.id).join(', ')}. Add past runs with known, and preferences with prefer`);
   },
   pair() {
     const code = need('code').trim();
@@ -139,12 +143,9 @@ const commands = {
     if (!book.phones.length) stop('Pair a phone first.');
     const from = new Date(Date.now() - 7 * 864e5).toLocaleDateString('en-CA'), days = Object.fromEntries(Object.entries(book.days).filter(([d]) => d >= from));
     const used = new Set(Object.values(days).flatMap(d => d.picks)), routes = book.routes.filter(r => r.status === 'regular' || used.has(r.id));
-    const lines = rule => book.roads.filter(r => r.rule === rule).flatMap(r => {
-      if (r.line) return [r.line];
-      let pack; try { pack = packFor(...r.near); } catch { return []; }
-      return [...edgesOf(pack, r)].map(e => { const out = []; for (let i = pack.start[e]; i < pack.start[e + 1]; i++) out.push([(pack.y[i] + pack.base[1]) / 1e6, (pack.x[i] + pack.base[0]) / 1e6]); return packLine(out); });
-    });
-    const text = await lock({ made: new Date().toISOString(), starts: book.starts, routes, days, rules: { known: book.known, like: lines('like'), avoid: lines('avoid') }, got: book.got }, book.phones);
+    // Start spots, past runs and preferences never go in the public repo, not even locked.
+    const starts = book.starts.filter(s => routes.some(r => r.start === s.id)).map(({ lat, lon, ...s }) => s);
+    const text = await lock({ made: new Date().toISOString(), starts, routes, days, rules: {}, got: book.got }, book.phones);
     const out = arg.out || `${REPO}routes/locked.json`;
     writeFileSync(out, text);
     console.log(`${routes.length} routes and ${Object.keys(days).length} days, locked for ${book.phones.length} phone${book.phones.length > 1 ? 's' : ''}: ${out}, ${Math.round(text.length / 1024)} KB`);

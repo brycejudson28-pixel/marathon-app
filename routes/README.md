@@ -2,7 +2,7 @@
 
 For Claude in the Marathon project, and anyone else who runs or changes this. `VETTING.md` is the step-by-step for checking one route. This page is everything around it.
 
-**This repo is public.** Start points, past runs, preferences, trip places and vetted routes are private. They live in the route book, outside the repo, and reach the phone only in locked form.
+**This repo is public.** Start points, past runs, preferences, trip places and vetted routes are private. They live in the route book, outside the repo. Vetted routes reach the phone in locked form. Start spots, past runs and preferences never go in the repo, not even locked.
 
 ## What it does
 
@@ -29,8 +29,8 @@ Maps in the app: Hudson, Annapolis, and Washington, D.C. with Arlington and near
 Do this once. Keep the book and the key in the Marathon project's own files, never in the repo.
 
 1. Make a key: `node tools/book.mjs key --book BOOK --key KEYFILE`. It prints a code. The code is safe to share; the key file is not.
-2. Send that code to the Run route planner project. It locks the starter book for you and puts it at `routes/book.locked.json`.
-3. Open it: `node tools/book.mjs take --book BOOK --key KEYFILE`. Then run `list` to see the regular routes.
+2. Send that code to the Run route planner project. It locks the starter routes for you and puts them at `routes/book.locked.json`.
+3. Open it: `node tools/book.mjs take --book BOOK --key KEYFILE`. Then run `list` to see the regular routes. Phones already paired in that book stay paired. The file holds only routes, so add the rest yourself: `known --strava runs.json` for past runs, `prefer` for liked and avoided roads, and `start` to give a start a better name.
 4. Ask the runner to open Routes in the app, tap "Pair this phone", and paste the code it copies. Add it with `node tools/book.mjs pair --book BOOK --code CODE`.
 5. Publish, below.
 
@@ -45,7 +45,7 @@ Do this once. Keep the book and the key in the Marathon project's own files, nev
 3. **Recheck a regular** close to the run: `recheck --route ID --date 2026-12-30 --start 15:30`. It covers weather, daylight and closures without opening photos. Then do the web search for closures that it asks for.
 4. **Vet a new route** with `VETTING.md`, then `add` it. Use `--status new`. After a good rating, make it `regular`.
 5. **Set the day:** `day --date 2026-12-30 --miles 5 --workout easy --pick ID,ID`. Miles and workout have to match the plan, or the app ignores the pick.
-6. **Publish:** `publish` writes `routes/locked.json`. Commit only that file and push it to `main`. The app has it a few minutes later.
+6. **Publish:** `publish` writes `routes/locked.json`. Commit only that file and push it to `main`. The app has it a few minutes later. Stretches the runner marks stay on the phone, but routes the phone makes itself do not know about past runs or about preferences given in chat.
 
 `plan.json` drives the tab. When its dates run out, the app shows no runs, so update the plan before picking routes. The top of `tools/book.mjs` lists every command and option.
 
