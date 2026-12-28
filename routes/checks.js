@@ -1,5 +1,5 @@
 // The automatic checks every route must pass. Used by the app and by tools/vet.mjs.
-import { KIND, FLAG, KIND_NAME, MILE, WIDE_ENOUGH, isBusy } from './engine.js';
+import { KIND, FLAG, KIND_NAME, MILE, WIDE_ENOUGH, isBusy, servicePieces } from './engine.js';
 
 const UNLIT = new Set([KIND.PATH, KIND.TRACK]);
 export const EXTRA_REPEAT = { easy: .1, long: .1, tempo: .15, intervals: .15 };
@@ -106,6 +106,9 @@ export function checkRoute(r, options = {}) {
   if (total(limited) > 30) note(`Customer or resident access only: ${places(limited)}`, limited, 'access');
   const gates = r.parts.filter(p => p.flags & FLAG.GATE && !p.known);
   if (gates.length) note(`Gate mapped on ${places(gates)} at mile ${[...new Set(gates.map(at))].join(', ')}`, gates, 'gate');
+  const service = servicePieces(r.parts);
+  if (service.length) note(`Service road or parking lot at mile ${service.map(p => `${at(p)} (${Math.round(p.length * 3.28)} ft)`).join(', ')}. Check it is open to the public`, service, 'service road');
+  if (r.detours?.length) note(`Doubles back at mile ${r.detours.map(d => `${at(d)} (${miles(d.length)} there and back)`).join(', ')}. Fine only if it leads somewhere`, r.detours.map(d => ({ ...d, length: 0 })), 'doubles back');
   if (r.startGap > 60) look.push(`The nearest mapped road is ${Math.round(r.startGap)} m from the start`);
   if (r.driveways?.length) note(`Turns around on a service or restricted road at mile ${r.driveways.map(at).join(', ')}. Check it is not a driveway`, r.driveways, 'turnaround');
   if (r.turnarounds > (r.shape === 'outback' ? 1 : 0)) look.push('Has a dead-end turnaround');

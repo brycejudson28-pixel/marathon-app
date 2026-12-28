@@ -351,10 +351,74 @@ function smoothHeights(points, bridge) {
   });
 }
 
+/** Drop dead-end spurs: going out along an edge and straight back adds distance and nothing else. */
+function withoutSpurs(edges) {
+  const kept = [];
+  for (const j of edges) if (kept.at(-1) === j) kept.pop(); else kept.push(j);
+  return kept;
+}
+
+/**
+ * Busy roads crossed while running along them: joined from one side and left on the other.
+ * This also catches two side streets that meet a busy road a few steps apart.
+ */
+function sideChanges(parts, points) {
+  const found = [], busy = p => isBusy(p.kind, p.flags);
+  const side = (at, dir, road) => {
+    const a = (bearing(points[at], pointAlong(points, at, dir, 15)) - road) * Math.PI / 180;
+    return Math.abs(Math.sin(a)) < .4 ? 0 : Math.sign(Math.sin(a));
+  };
+  for (let i = 1; i < parts.length; i++) {
+    if (!busy(parts[i]) || busy(parts[i - 1])) continue;
+    let j = i;
+    while (j < parts.length && busy(parts[j])) j++;
+    if (j === parts.length) break;
+    const a = parts[i].from, b = parts[j].from;
+    const road = [bearing(points[a], pointAlong(points, a, 1, Math.min(15, parts[i].length))), bearing(pointAlong(points, b, -1, Math.min(15, parts[j - 1].length)), points[b])];
+    const joined = side(a, -1, road[0]), left = side(b, 1, road[1]);
+    if (joined && left && joined !== left) {
+      const met = parts.slice(i, j + 1), where = met.find(p => p.guard) || parts[j];
+      found.push({ at: where.at, marked: met.some(p => p.guard), major: met.some(p => p.busy === 2), known: parts.slice(i - 1, j + 1).every(p => p.known), lat: points[where.from][0], lon: points[where.from][1] });
+    }
+    i = j;
+  }
+  return found;
+}
+
+/** Places where the route goes back the way it just came, such as up one side of a street and down the other. */
+function doublingBack(even, step, outback) {
+  const found = [], n = even.length, middle = n / 2;
+  const way = i => { const a = even[Math.max(0, i - 1)], b = even[Math.min(n - 1, i + 1)]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+  for (let tip = 1; tip < n - 1; tip++) {
+    if (outback && Math.abs(tip - middle) < 5) continue;
+    let reach = 0;
+    for (let d = 1; d <= 30 && tip - d >= 0 && tip + d < n; d++) {
+      const a = even[tip - d], b = even[tip + d];
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 28) break;
+      if (Math.cos(way(tip - d) - way(tip + d)) < -.8) reach = d;
+    }
+    const last = found.at(-1), length = 2 * reach * step;
+    if (length < 60) continue;
+    if (last && tip * step - last.at < 60) { if (length > last.length) Object.assign(last, { at: tip * step, length, tip }); } else found.push({ at: tip * step, length, tip });
+  }
+  return found;
+}
+
+/** Stretches of unproven service road, which is often a parking lot. Joined when nothing else lies between. */
+export function servicePieces(parts) {
+  const out = [];
+  for (const p of parts) {
+    if (p.kind !== KIND.SERVICE || p.known) continue;
+    const last = out.at(-1);
+    if (last && p.at - last.at - last.length < 1) { last.length += p.length; last.to = p.to; } else out.push({ at: p.at, length: p.length, from: p.from, to: p.to });
+  }
+  return out.filter(p => p.length > 25);
+}
+
 function describe(g, edges, target, profile, options, expected) {
   const { pack, split } = g, points = [], bridge = [], parts = [], crossings = [];
   let node = g.S, length = 0, cost = 0, turns = 0, turnarounds = 0;
-  const driveways = [];
+  const driveways = [], spurs = [];
   const share = { busy: 0, soft: 0, unknown: 0, known: 0, trail: 0 }, byKind = {};
   edges.forEach((j, n) => {
     const e = j < split.m ? g.ids[j] : split.e, k = pack.kind[e], f = pack.flags[e];
@@ -369,6 +433,9 @@ function describe(g, edges, target, profile, options, expected) {
     });
     if (n > 0 && edges[n - 1] === j) {
       turnarounds++;
+      let there = 0;
+      for (let d = 0; n - 1 - d >= 0 && edges[n - 1 - d] === edges[n + d]; d++) there += g.L[edges[n + d]];
+      spurs.push({ at: length, length: 2 * there, lat: points[from][0], lon: points[from][1] });
       // Turning around on a service or restricted road often means the end of someone's driveway.
       if ((k === KIND.SERVICE || f & (FLAG.PRIVATE | FLAG.LIMITED)) && !options.known.has(e)) driveways.push({ at: length, lat: points[from][0], lon: points[from][1] });
     }
@@ -382,7 +449,8 @@ function describe(g, edges, target, profile, options, expected) {
       }
     }
     const known = options.known.has(e);
-    parts.push({ edge: e, at: length, length: g.L[j], kind: k, surface: pack.surface[e], flags: f, shoulder: pack.shoulder[e], wide: pack.wide[e], speed: pack.speed[e], cars: pack.cars[e] * 10, name: pack.names[pack.name[e]], known, from, to: points.length - 1 });
+    // The junction where this part begins: whether it has a light or marked crossing, and the busiest road there.
+    parts.push({ edge: e, guard: g.guard[node] > 0, busy: g.busy[node], at: length, length: g.L[j], kind: k, surface: pack.surface[e], flags: f, shoulder: pack.shoulder[e], wide: pack.wide[e], speed: pack.speed[e], cars: pack.cars[e] * 10, name: pack.names[pack.name[e]], known, from, to: points.length - 1 });
     length += g.L[j]; cost += g.C[j];
     byKind[KIND_NAME[k]] = (byKind[KIND_NAME[k]] || 0) + g.L[j];
     if (isBusy(k, f)) share.busy += g.L[j];
@@ -393,9 +461,12 @@ function describe(g, edges, target, profile, options, expected) {
     node = forward ? g.V[j] : g.U[j];
   });
 
+  crossings.push(...sideChanges(parts, points));
+  crossings.sort((a, b) => a.at - b.at);
+
   // Evenly spaced copy for repeats and turns.
   const local = points.map(p => toLocal(pack, p[0], p[1])), step = 15, even = [...walk(local, step)];
-  const cells = new Map(), covered = [];
+  const cells = new Map();
   let repeats = 0;
   even.forEach(([x, y], i) => {
     let twice = false;
@@ -405,7 +476,6 @@ function describe(g, edges, target, profile, options, expected) {
         if (apart > 120 && even.length * step - apart > 120 && Math.hypot(even[o][0] - x, even[o][1] - y) < 20) { twice = true; break; }
       }
     if (twice) repeats++;
-    covered.push(twice ? 1 : 0);
     const k = cellKey(x, y, 20);
     cells.has(k) ? cells.get(k).push(i) : cells.set(k, [i]);
   });
@@ -415,15 +485,20 @@ function describe(g, edges, target, profile, options, expected) {
     let d = Math.abs(a - b); if (d > Math.PI) d = 2 * Math.PI - d;
     if (d > 1) { turns++; i += 3; }
   }
+  const detours = doublingBack(even, step, expected === .5).map(({ at, length: long, tip }) =>
+    ({ at, length: long, lat: (even[tip][1] / pack.ky + pack.base[1]) / 1e6, lon: (even[tip][0] / pack.kx + pack.base[0]) / 1e6 }));
   const smooth = smoothHeights(points, bridge), climb = climbOf(smooth), miles = length / MILE;
   const unmarked = crossings.filter(c => !c.marked).length;
+  // Turning straight back, except halfway through an out and back. Short ones slip through the repeat count above.
+  for (const spur of spurs) if (!(expected === .5 && Math.abs(spur.at - length / 2) < 30) && !detours.some(d => Math.abs(d.at - spur.at) < 60)) detours.push(spur);
+  repeats += detours.reduce((sum, d) => sum + (d.length < 240 ? d.length / 2 / step : 0), 0);
   const repeat = repeats / even.length;
   // The stem of a lollipop and the way home on an out and back are meant to repeat. Only the rest counts fully.
   const extraRepeat = Math.max(0, repeat - expected);
   const score = cost / length + profile.repeat * (extraRepeat + .15 * (repeat - extraRepeat)) + profile.crossing * (crossings.length - unmarked) / miles
     + profile.unmarked * unmarked / miles + profile.turn * turns / miles + profile.climb * climb * 3.2808 / miles
-    + .15 * Math.max(0, turnarounds - (expected === .5 ? 1 : 0)) + .3 * driveways.length + .3 * share.busy / length - (options.trail ? .8 * share.trail / length : 0) + .2 * crossings.filter(c => c.major && !c.marked && !c.known).length;
-  return { miles, lineMiles: measureLine(points) / MILE, target: target / MILE, score, repeat, extraRepeat, turns, turnarounds, driveways, crossings, unmarked,
+    + .15 * Math.max(0, turnarounds - (expected === .5 ? 1 : 0)) + .3 * driveways.length + .3 * detours.length + .1 * servicePieces(parts).length + .3 * share.busy / length - (options.trail ? .8 * share.trail / length : 0) + .2 * crossings.filter(c => c.major && !c.marked && !c.known).length;
+  return { miles, lineMiles: measureLine(points) / MILE, target: target / MILE, score, repeat, extraRepeat, turns, turnarounds, driveways, detours, crossings, unmarked,
     climbFt: climb * 3.2808, points: smooth, parts, byKind, share: Object.fromEntries(Object.entries(share).map(([k, v]) => [k, v / length])),
     cells: new Set(cells.keys()), startGap: g.gap };
 }
@@ -467,16 +542,21 @@ function loopsFrom(g, hub, target, slack, stem, { rings, sectors, ends: most }, 
     const out = spread(g, A, target - l1, penalty), ret = spread(g, hub, target - l1, penalty), ends = [];
     for (let v = 0; v < g.n; v++) {
       const l = l1 + out.length[v] + ret.length[v];
-      if (Math.abs(l - target) < slack && out.via[v] !== ret.via[v] && v !== A && v !== hub)
+      // A little long is fine at first: cutting off a dead-end spur can bring it back to the right length.
+      if (l > target - slack && l < target + slack + 250 && out.via[v] !== ret.via[v] && v !== A && v !== hub)
         ends.push({ v, c: out.cost[v] + ret.cost[v] });
     }
     ends.sort((a, b) => a.c - b.c);
     const seen = new Set();
+    let tried = 0;
     for (const { v } of ends) {
       const k = cellKey(g.X[v], g.Y[v], Math.max(250, target / 30));
       if (seen.has(k)) continue;
+      if (++tried > 300) break;
+      const edges = withoutSpurs([...leg, ...trace(g, out, v), ...trace(g, ret, v).reverse()]);
+      if (Math.abs(edges.reduce((sum, j) => sum + g.L[j], 0) - target) >= slack) continue;
       seen.add(k);
-      found.push({ edges: [...leg, ...trace(g, out, v), ...trace(g, ret, v).reverse()], c: tree.cost[A] + out.cost[v] + ret.cost[v] });
+      found.push({ edges, c: tree.cost[A] + out.cost[v] + ret.cost[v] });
       if (seen.size === most) break;
     }
   }
@@ -548,6 +628,25 @@ export function findRoutes(pack, options) {
   return picked;
 }
 
+/** One route through the given places in order ([[lat, lon], …]), whatever its length. Options are those of findRoutes. */
+export function routeThrough(pack, stops, options = {}) {
+  const o = { workout: 'easy', known: new Set(), avoid: new Set(), liked: new Set(), ...options };
+  const direct = stops.slice(1).reduce((sum, p, i) => sum + metres(...stops[i], ...p), 0), reach = 2 * direct + 2000;
+  const g = buildGraph(pack, toLocal(pack, ...stops[0]), reach, PROFILE[o.workout], o.known, o.avoid, o.liked, o.trail);
+  let edges = [], at = g.S;
+  for (const stop of stops.slice(1)) {
+    const tree = spread(g, at, reach), [x, y] = toLocal(pack, ...stop);
+    let to = -1, best = 200;
+    for (let v = 0; v < g.n; v++) { const d = Math.hypot(g.X[v] - x, g.Y[v] - y); if (d < best && isFinite(tree.length[v])) { best = d; to = v; } }
+    if (to < 0) throw new Error(`No road within 200 m of ${stop}`);
+    edges = [...edges, ...trace(g, tree, to)];
+    at = to;
+  }
+  if (!edges.length) throw new Error('Those places are all in one spot.');
+  const length = edges.reduce((sum, j) => sum + g.L[j], 0);
+  return { ...describe(g, edges, length, PROFILE[o.workout], o, at === g.S ? 0 : .5), shape: 'loop', workout: o.workout };
+}
+
 // ---------- turn points and GPX ----------
 
 const bearing = (a, b) => Math.atan2((b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), b[0] - a[0]) * 180 / Math.PI;
@@ -566,17 +665,26 @@ function pointAlong(points, i, dir, want) {
 export function turnCues(route) {
   const cues = [], { parts, points } = route;
   let last = -Infinity;
+  const turnAt = n => {
+    const i = parts[n].from, here = points[i];
+    return (bearing(here, pointAlong(points, i, 1, 25)) - bearing(pointAlong(points, i, -1, 25), here) + 540) % 360 - 180;
+  };
   for (let n = 1; n < parts.length; n++) {
-    const i = parts[n].from, here = points[i], at = parts[n].at;
-    const angle = (bearing(here, pointAlong(points, i, 1, 25)) - bearing(pointAlong(points, i, -1, 25), here) + 540) % 360 - 180;
-    const size = Math.abs(angle);
-    if (size < 40 || at - last < 35) continue;
-    // Name the road actually joined, skipping short crosswalk and corner pieces.
-    let to = n;
-    while (to < parts.length - 1 && parts[to].length < 25 && !parts[to].name) to++;
+    let angle = turnAt(n);
+    if (Math.abs(angle) < 40 || parts[n].at - last < 35) continue;
+    // A corner is often drawn as several short pieces: the turn belongs where it is sharpest.
+    for (let m = n + 1; m < parts.length && parts[m].at - parts[n].at < 25; m++) {
+      const other = turnAt(m);
+      if (Math.abs(other) > Math.abs(angle)) { n = m; angle = other; }
+    }
+    const size = Math.abs(angle), at = parts[n].at, [lat, lon] = points[parts[n].from];
+    // Name the road that is actually joined, not a few steps of another one on the way.
+    let to = n, was = n - 1;
+    while (to < parts.length - 1 && parts[to].length < 25) to++;
+    while (was > 0 && parts[was].length < 25) was--;
     const { name, kind } = parts[to], side = angle > 0 ? 'right' : 'left';
-    const text = size > 150 ? 'Turn around' : `${size < 60 ? 'Bear' : 'Turn'} ${side} ${name ? 'onto ' + name : 'on the ' + (isRoad(kind) ? 'road' : KIND_NAME[kind])}`;
-    cues.push({ mile: at / MILE, text, lat: here[0], lon: here[1] });
+    const road = name ? (name === parts[was].name ? 'to stay on ' : 'onto ') + name : 'on the ' + (isRoad(kind) ? 'road' : KIND_NAME[kind]);
+    cues.push({ mile: at / MILE, text: size > 150 ? 'Turn around' : `${size < 60 ? 'Bear' : 'Turn'} ${side} ${road}`, lat, lon });
     last = at;
   }
   return cues;
