@@ -3,8 +3,9 @@ import { gunzipSync } from 'node:zlib';
 import { readPack, covers } from '../routes/engine.js';
 
 const dir = new URL('../routes/packs/', import.meta.url);
+/** Load a map by its name in routes/packs, or by the path of a private one. */
 export function loadPack(name) {
-  const raw = gunzipSync(readFileSync(new URL(name + '.bin.gz', dir)));
+  const raw = gunzipSync(readFileSync(name.endsWith('.gz') ? name : new URL(name + '.bin.gz', dir)));
   return readPack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
 }
 export function packFor(lat, lon) {

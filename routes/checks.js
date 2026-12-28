@@ -44,14 +44,24 @@ function busyRoads(parts) {
 
 /**
  * Check one route. options: avoid (Set of edges), finish and sunset (Dates, optional).
- * Returns { pass, checks, look }: checks are pass or fail; look lists what a person or Claude should inspect.
+ * Returns { pass, checks, look, spots }: checks are pass or fail, look lists what a person or Claude should inspect,
+ * and spots says where to look on an aerial photo ({ mile, lat, lon, why }).
  */
 export function checkRoute(r, options = {}) {
-  const checks = [], look = [];
+  const checks = [], look = [], spots = [];
   const check = (name, pass, detail) => checks.push({ name, pass, detail });
 
   const off = Math.max(Math.abs(r.miles - r.target), Math.abs(r.lineMiles - r.target));
   check('Distance', off <= .05, `${r.miles.toFixed(2)} mi and ${r.lineMiles.toFixed(2)} mi by two measurements, target ${r.target}`);
+
+  /** Something that needs eyes on it, and the places on the route it is about. */
+  const note = (text, where, why) => {
+    look.push(text);
+    for (const w of [...where].sort((a, b) => (b.length || 0) - (a.length || 0)).slice(0, 4)) {
+      const [lat, lon] = 'lat' in w ? [w.lat, w.lon] : r.points[w.from + w.to >> 1];
+      spots.push({ mile: (w.at + (w.length || 0) / 2) / MILE, lat, lon, why });
+    }
+  };
 
   const closed = r.parts.filter(p => p.flags & FLAG.PRIVATE && !p.known);
   check('Access', !closed.length, closed.length ? `Private: ${places(closed)}` : 'No private or closed stretch in the map data');
@@ -81,22 +91,22 @@ export function checkRoute(r, options = {}) {
   // Not failures, but each one needs eyes on it.
   if (busy.wide > 60) {
     const speed = Math.max(...busy.shouldered.map(p => p.speed)), cars = Math.max(...busy.shouldered.map(p => p.cars));
-    look.push(`${busy.detail}${speed ? `, limit ${speed} mph` : ''}${cars ? `, about ${cars.toLocaleString('en-US')} cars a day` : ''}. Check the gaps at turn lanes`);
+    note(`${busy.detail}${speed ? `, limit ${speed} mph` : ''}${cars ? `, about ${cars.toLocaleString('en-US')} cars a day` : ''}. Check the gaps at turn lanes`, busy.shouldered, 'recorded shoulder');
   }
   const medium = r.parts.filter(p => p.kind >= KIND.UNCLASSIFIED && p.kind <= KIND.PRIMARY && !isBusy(p.kind, p.flags) && !(p.flags & FLAG.HAS_SIDEWALK) && p.wide < WIDE_ENOUGH && !p.known);
   if (total(medium) > 160) {
     const cars = Math.max(...medium.map(p => p.cars));
-    look.push(`${miles(total(medium))} on open road with no sidewalk or wide shoulder${cars ? `, up to ${cars.toLocaleString('en-US')} cars a day` : ''}: ${places(medium)}. Check the curves`);
+    note(`${miles(total(medium))} on open road with no sidewalk or wide shoulder${cars ? `, up to ${cars.toLocaleString('en-US')} cars a day` : ''}: ${places(medium)}. Check the curves`, medium, 'open road');
   }
   const small = r.crossings.filter(c => !c.major && !c.marked && !c.known);
-  if (small.length) look.push(`Busy road crossed with no mapped crossing at mile ${small.map(at).join(', ')}`);
+  if (small.length) note(`Busy road crossed with no mapped crossing at mile ${small.map(at).join(', ')}`, small, 'crossing');
   const vague = r.parts.filter(p => !p.surface && UNLIT.has(p.kind) && !p.known);
-  if (total(vague) > 160) look.push(`${miles(total(vague))} of trail with unknown surface: ${places(vague)}`);
+  if (total(vague) > 160) note(`${miles(total(vague))} of trail with unknown surface: ${places(vague)}`, vague, 'surface');
   const limited = r.parts.filter(p => p.flags & FLAG.LIMITED && !p.known);
-  if (total(limited) > 30) look.push(`Customer or resident access only: ${places(limited)}`);
+  if (total(limited) > 30) note(`Customer or resident access only: ${places(limited)}`, limited, 'access');
   const gates = r.parts.filter(p => p.flags & FLAG.GATE && !p.known);
-  if (gates.length) look.push(`Gate mapped on ${places(gates)} at mile ${[...new Set(gates.map(at))].join(', ')}`);
+  if (gates.length) note(`Gate mapped on ${places(gates)} at mile ${[...new Set(gates.map(at))].join(', ')}`, gates, 'gate');
   if (r.startGap > 60) look.push(`The nearest mapped road is ${Math.round(r.startGap)} m from the start`);
   if (r.turnarounds > (r.shape === 'outback' ? 1 : 0)) look.push('Has a dead-end turnaround');
-  return { pass: checks.every(c => c.pass), checks, look };
+  return { pass: checks.every(c => c.pass), checks, look, spots: spots.sort((a, b) => a.mile - b.mile) };
 }
