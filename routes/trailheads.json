@@ -1,0 +1,5 @@
+[
+  {"area":"hudson","id":"lock-29","name":"Lock 29, Peninsula","lat":41.24297,"lon":-81.55035,"drive":13,"on":"Towpath Trail","parking":"lot at 1648 Mill Street, one of the first to fill on weekends","hours":"open all day and night","water":"bottle filler listed, not confirmed for winter","toilets":"flush toilets listed","source":"https://www.nps.gov/places/000/lock-29-trailhead.htm","checked":"2026-12-28"},
+  {"area":"hudson","id":"bike-hike-303","name":"Bike & Hike Trail at Route 303","lat":41.2312,"lon":-81.494,"drive":9,"on":"Bike & Hike Trail","parking":"lot at 64 W Streetsboro Street, Boston Heights","hours":"6 AM to 11 PM","water":"none listed","toilets":"listed","source":"https://summitmetroparks.org/bike-and-hike-trail.aspx","checked":"2026-12-28"},
+  {"area":"hudson","id":"hunt-house","name":"Hunt House","lat":41.2001,"lon":-81.572,"drive":21,"on":"Towpath Trail","parking":"lot at 2054 Bolanz Road, busy on weekends","hours":"open all day and night","water":"bottle filler listed, not confirmed for winter","toilets":"flush toilets listed","source":"https://www.nps.gov/places/000/hunt-house-trailhead.htm","checked":"2026-12-28"}
+]
