@@ -94,11 +94,14 @@ def newest_release():
     return sorted(re.findall(r'<Prefix>release/([^</]+)/</Prefix>', listing('release/', '/')))[-1]
 
 
+def files_of(release, theme, kind):
+    return re.findall(r'<Key>([^<]*)</Key>.*?<Size>(\d+)', listing(f'release/{release}/theme={theme}/type={kind}/'))
+
+
 def fetch(release, box, theme, kind, cols):
     """Every Overture feature of one type whose box touches the area."""
     x0, y0, x1, y1 = box
-    keys = re.findall(r'<Key>([^<]*)</Key>.*?<Size>(\d+)',
-                      listing(f'release/{release}/theme={theme}/type={kind}/'))
+    keys = files_of(release, theme, kind)
 
     def scan(item):
         key, size = item[0], int(item[1])
