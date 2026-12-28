@@ -1,0 +1,25 @@
+# "Add this area" reads raw map data from Overture Maps, which keeps only its two newest monthly releases.
+# This keeps routes/area-index.json.gz pointing at the newest one.
+name: Map index
+on:
+  schedule: [{ cron: '17 9 3,24 * *' }]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pyarrow numpy requests pyshp shapely pillow pyproj scipy
+      - run: python3 tools/build_index.py
+      - run: |
+          git diff --quiet routes/area-index.json.gz && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Map index for the newest Overture release' routes/area-index.json.gz
+          git pull --rebase origin main
+          git push

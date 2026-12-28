@@ -1,6 +1,6 @@
 // Weather, warnings, daylight and road closures for one run.
 import { execFile } from 'node:child_process';
-import { metres } from '../routes/engine.js';
+import { decodePolyline, metres } from '../routes/engine.js';
 import { sunset } from '../routes/checks.js';
 import { closedOn, runsAlong } from '../routes/library.js';
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const PLACES = [
 
 /** The conditions for a run: { begin, finish, sunset, zone, hours, alerts, closures, missing }. */
 export async function theDay({ lat, lon, miles, date, start, pace = '9:00' }) {
-  const day = { alerts: [], hours: [], closures: null, zone: 'America/New_York', missing: [], long: longClosures(date) };
+  const day = { alerts: [], hours: [], closures: null, zone: 'America/New_York', missing: [], long: longClosures(date).filter(c => decodePolyline(c.line).some(p => metres(p[0], p[1], lat, lon) < 40000)) };
   const [point, alerts] = await Promise.all([getJSON(`https://api.weather.gov/points/${lat.toFixed(3)},${lon.toFixed(3)}`),
     getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(3)},${lon.toFixed(3)}`)]);
   if (point) day.zone = point.properties.timeZone;
@@ -37,7 +37,8 @@ export async function theDay({ lat, lon, miles, date, start, pace = '9:00' }) {
   if (hourly && day.begin) for (const h of hourly.properties.periods) if (new Date(h.endTime) > day.begin && new Date(h.startTime) < day.finish)
     day.hours.push(`${h.temperature}°F, wind ${h.windSpeed} ${h.windDirection}, ${h.probabilityOfPrecipitation?.value ?? 0}% rain or snow, ${h.shortForecast}`);
   if (!day.hours.length) day.missing.push('forecast');
-  if (alerts) day.alerts = alerts.features.map(f => `${f.properties.event} until ${f.properties.ends || f.properties.expires}`); else day.missing.push('weather alerts');
+  // Warnings are for now. One that ends before the run starts says nothing about it.
+  if (alerts) day.alerts = alerts.features.filter(f => !day.begin || new Date(f.properties.ends || f.properties.expires) > day.begin).map(f => `${f.properties.event} until ${f.properties.ends || f.properties.expires}`); else day.missing.push('weather alerts');
   day.place = PLACES.find(p => lat > p.box[1] && lat < p.box[3] && lon > p.box[0] && lon < p.box[2]);
   if (lat > 37.9 && lat < 39.73 && lon > -79.5 && lon < -75) {
     const got = await getJSON('https://chartexp1.sha.maryland.gov/CHARTExportClientService/getActiveClosureMapDataJSON.do');

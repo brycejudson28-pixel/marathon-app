@@ -14,6 +14,9 @@
 //   ratings  --from ratings.txt               take in the text the app sends
 //   recheck  --route id --date .. --start 15:30 [--pace 9:00]    weather, daylight and closures, before the run
 //   list
+//   key      --key /private/key.json          make the key that lets a project take over a book. Prints its code, which is safe to share
+//   hand     --to CODE [--out routes/book.locked.json]           lock the whole book for that code
+//   take     --key /private/key.json [--from routes/book.locked.json]    open it as a new book
 //   publish  [--out routes/locked.json]       write the locked file. This is the only file here made for the public repo
 //
 // The book holds start points, past runs and preferences: keep it out of the repo. tools/vet.mjs reads it as --prefs.
@@ -23,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { WORKOUTS, metres } from '../routes/engine.js';
 import { packLine, pointsOf } from '../routes/library.js';
-import { lock, toBytes } from '../routes/lock.js';
+import { lock, toBytes, toText, unlock } from '../routes/lock.js';
 import { closuresOn, printDay, theDay } from './day.mjs';
 import { packFor } from './packs.mjs';
 import { edgesOf, runLines } from './prefs.mjs';
@@ -32,7 +35,7 @@ const STATUS = ['regular', 'new', 'once', 'out'], REPO = fileURLToPath(new URL('
 const stop = text => { console.error(text); process.exit(2); };
 const [command, ...rest] = process.argv.slice(2);
 const joined = rest.reduce((all, a) => /^--\w+$/.test(all.at(-1)) ? [...all.slice(0, -1), `${all.at(-1)}=${a}`] : [...all, a], []);
-const names = ['book', 'code', 'id', 'name', 'lat', 'lon', 'drive', 'parking', 'hours', 'water', 'toilets', 'strava', 'rule', 'within', 'why', 'source', 'vet', 'pick', 'start', 'status', 'watch', 'unsure', 'workouts', 'date', 'miles', 'workout', 'note', 'route', 'from', 'pace', 'out', 'line'];
+const names = ['book', 'code', 'id', 'name', 'lat', 'lon', 'drive', 'parking', 'hours', 'water', 'toilets', 'strava', 'rule', 'within', 'why', 'source', 'vet', 'pick', 'start', 'status', 'watch', 'unsure', 'workouts', 'date', 'miles', 'workout', 'note', 'route', 'from', 'pace', 'out', 'line', 'key', 'to'];
 const { values: arg } = parseArgs({ args: joined, options: Object.fromEntries(names.map(k => [k, { type: 'string' }])) });
 const need = k => arg[k] ?? stop(`Missing --${k}`);
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -46,7 +49,28 @@ const put = (list, item) => { const i = list.findIndex(x => x.id === item.id); i
 const status = text => STATUS.includes(text) ? text : stop(`--status is one of ${STATUS.join(', ')}`);
 const day = text => /^\d{4}-\d\d-\d\d$/.test(text) ? text : stop('--date looks like 2026-12-30');
 
+const secret = () => { const f = resolve(need('key')); return f.startsWith(REPO) ? stop('Keep the key outside this public repo.') : f; };
+const CURVE = { name: 'ECDH', namedCurve: 'P-256' }, HANDED = `${REPO}routes/book.locked.json`;
+
 const commands = {
+  async key() {
+    const f = secret();
+    if (existsSync(f)) return console.log(JSON.parse(readFileSync(f, 'utf8')).code);
+    const pair = await crypto.subtle.generateKey(CURVE, true, ['deriveBits']), code = toText(new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey)));
+    writeFileSync(f, JSON.stringify({ code, jwk: await crypto.subtle.exportKey('jwk', pair.privateKey) }), { mode: 0o600 });
+    console.log(code);
+  },
+  async hand() {
+    const text = await lock(book, [need('to').trim()]);
+    writeFileSync(arg.out || HANDED, text);
+    console.log(`The whole book, locked for that code: ${arg.out || HANDED}`);
+  },
+  async take() {
+    if (existsSync(file)) stop('There is already a book there. Move it away first, so nothing in it is lost.');
+    const { code, jwk } = JSON.parse(readFileSync(secret(), 'utf8')), privateKey = await crypto.subtle.importKey('jwk', jwk, CURVE, false, ['deriveBits']);
+    Object.assign(book, await unlock(readFileSync(arg.from || HANDED, 'utf8'), { privateKey, code }) || stop('That file was not locked for this key.'));
+    console.log(`${book.routes.length} routes, ${book.starts.length} starts and ${book.known.length} past runs`);
+  },
   pair() {
     const code = need('code').trim();
     if (toBytes(code).length !== 65) stop('That is not a whole pairing code.');
@@ -128,4 +152,4 @@ const commands = {
 };
 if (!commands[command]) stop(`Commands: ${Object.keys(commands).join(', ')}`);
 await commands[command]();
-if (!['list', 'publish', 'recheck'].includes(command)) writeFileSync(file, JSON.stringify(book, null, 1));
+if (!['list', 'publish', 'recheck', 'key', 'hand'].includes(command)) writeFileSync(file, JSON.stringify(book, null, 1));

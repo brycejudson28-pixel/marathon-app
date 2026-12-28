@@ -99,3 +99,19 @@ test('the book tool: add, plan a day, publish, and take ratings back', async () 
   got = await unlock(readFileSync(dir + '/locked.json', 'utf8'), phone);
   assert.deepEqual([got.routes.map(r => r.id + ' ' + r.status), got.rules.avoid.length, got.got], [['second-loop regular'], 1, ['l1', 'x1', 's2', 's1'].sort((a, b) => got.got.indexOf(a) - got.got.indexOf(b))]);
 });
+
+test('the book can be handed to another project without anyone else reading it', () => {
+  const dir = mkdtempSync(tmpdir() + '/book-'), tool = (book, a, ...rest) => execFileSync('node', ['tools/book.mjs', a, '--book', `${dir}/${book}.json`, ...rest], { encoding: 'utf8', stdio: 'pipe' });
+  tool('mine', 'start', '--id', 'home', '--name', 'Secret Street', '--lat', '41.24', '--lon', '-81.44');
+  const code = tool('theirs', 'key', '--key', dir + '/key.json').trim();
+  assert.equal(tool('theirs', 'key', '--key', dir + '/key.json').trim(), code, 'asking again keeps the key');
+  tool('mine', 'hand', '--to', code, '--out', dir + '/handed.json');
+  assert.ok(!readFileSync(dir + '/handed.json', 'utf8').includes('Secret'));
+  const take = key => tool('theirs', 'take', '--key', `${dir}/${key}.json`, '--from', dir + '/handed.json');
+  tool('other', 'key', '--key', dir + '/wrong.json');
+  assert.throws(() => take('wrong'), /not locked for this key/);
+  take('key');
+  assert.deepEqual(JSON.parse(readFileSync(dir + '/theirs.json')), JSON.parse(readFileSync(dir + '/mine.json')));
+  assert.throws(() => take('key'), /already a book/);
+  assert.throws(() => execFileSync('node', ['tools/book.mjs', 'key', '--book', dir + '/x.json', '--key', 'routes/key.json'], { stdio: 'pipe' }), /public repo/);
+});
