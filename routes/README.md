@@ -87,7 +87,7 @@ Leave out addresses and start points unless the problem depends on them. If you 
 1. **Map.** `packs/` holds each area as roads and paths joined at junctions, from Overture Maps, with state records for shoulders, speed limits and traffic, and ground heights. `tools/build_pack.py` makes them.
 2. **Cost.** The engine gives every road a cost from its size, traffic, sidewalk, shoulder, hills and surface, then adjusts it for the workout and for liked and proven roads. Avoided roads are removed.
 3. **Search.** It builds loops, lollipops and out and backs that keep the cost low and the distance right. An out and back turns around exactly halfway.
-4. **Checks.** `checks.js` rejects a route that is off by more than 0.05 miles, repeats too much, uses a busy road with no safe place to run, crosses an unsafe spot, or does not suit the workout. What it cannot settle becomes a `LOOK` line.
+4. **Checks.** `checks.js` rejects a route that is off by more than 0.05 miles, repeats too much, uses a busy road with no safe place to run, crosses an unsafe spot, or does not suit the workout. What it cannot settle becomes a `LOOK` line. When nothing passes, a safe route that is only hillier, stops more or repeats more than wanted is offered with that said (for a workout, sometimes as laps of a shorter route on real roads), in the app and as an `ALLOWED` line in the tool.
 5. **Vetting.** Claude looks at photos, the day and the preferences. The checks alone are never enough to recommend a route.
 6. **Locking.** `lock.js` encrypts the published file for each paired phone. The phone's private key never leaves it, so a lost phone or an erased app means pairing again.
 
@@ -109,5 +109,5 @@ A busy road is allowed only with a sidewalk, a wide shoulder, or a past run on i
 | The app shows an old version | Close it and open it again, twice. |
 | "The newest routes were not locked for this phone" | Pair again with the code the app shows, then publish. |
 | `Could not reach` in the output | Treat it as unknown. Check by hand and say so. |
-| No route passes | Try another shape, then a route run before. Never loosen a check other than repeats. |
+| No route passes | Read the reason it prints. Try another start, then a route run before. Safety checks are never loosened. |
 | A map or tool fails | Send the command and its output to the Run route planner project. |

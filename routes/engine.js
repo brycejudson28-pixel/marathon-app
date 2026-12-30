@@ -519,7 +519,7 @@ function describe(g, edges, target, profile, options, expected, turn) {
     cells: new Set(cells.keys()), startGap: g.gap };
 }
 
-function alike(a, b) {
+export function alike(a, b) {
   let both = 0;
   for (const c of a.cells) if (b.cells.has(c)) both++;
   return both / (a.cells.size + b.cells.size - both);
@@ -665,6 +665,16 @@ export function routeThrough(pack, stops, options = {}) {
   if (!edges.length) throw new Error('Those places are all in one spot.');
   const length = edges.reduce((sum, j) => sum + g.L[j], 0);
   return { ...describe(g, edges, length, PROFILE[o.workout], o, o.shape === 'outback' ? .5 : 0), shape: o.shape || 'loop', workout: o.workout };
+}
+
+/** The same route run `times` times, back past the start each lap. */
+export function laps(route, times) {
+  const long = route.parts.reduce((sum, p) => sum + p.length, 0), last = route.points.length - 1, again = [...Array(times).keys()];
+  const shifted = list => again.flatMap(n => list.map(x => ({ ...x, at: x.at + n * long })));
+  return { ...route, laps: times, miles: route.miles * times, lineMiles: route.lineMiles * times, target: route.target * times, climbFt: route.climbFt * times,
+    points: again.flatMap(n => n ? route.points.slice(1) : route.points), parts: again.flatMap(n => route.parts.map(p => ({ ...p, at: p.at + n * long, from: p.from + n * last, to: p.to + n * last }))),
+    crossings: shifted(route.crossings), detours: shifted(route.detours), driveways: shifted(route.driveways), turns: route.turns * times, turnarounds: route.turnarounds * times,
+    repeat: 1 - (1 - route.repeat) / times, extraRepeat: route.extraRepeat + (1 - route.repeat) * (1 - 1 / times) };
 }
 
 // ---------- turn points and GPX ----------

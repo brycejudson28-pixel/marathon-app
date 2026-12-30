@@ -153,6 +153,7 @@ function detail({ route: r, tag }) {
     <div><div style="font-size:16px;font-weight:600">${esc(r.name || SHAPES[r.shape])}</div>
       <div class="p muted">${facts(r)} · ${r.crossings} busy crossing${r.crossings === 1 ? '' : 's'}${r.trail >= .1 ? ` · ${Math.round(r.trail * 100)}% trail` : ''}</div></div>
     ${shut.map(c => `<div class="alert"><b>Closed that day</b><div>${esc(c.name)}: ${esc(c.why)}.</div></div>`).join('')}
+    ${r.eased?.length ? `<div class="alert"><b>The best it could find here</b><div>${r.eased.map(esc).join('. ')}.</div></div>` : ''}
     ${driveNote(startOf(r.start))}
     ${r.why ? `<div class="p">${esc(r.why)}</div>` : ''}
     ${list('Watch for', r.watch)}
@@ -266,8 +267,8 @@ async function make() {
     const at = await spot(), area = areaAt(at.lat, at.lon);
     if (!area) { S.addArea = at; return; }
     await openArea(area);
-    const { routes } = await ask('find', { area: area.name, run: { ...S.run, ...at, date: S.run.date || today(), time: S.run.date === today() ? new Date().toTimeString().slice(0, 5) : '' }, rules: localRules() });
-    if (!routes.length) S.error = 'No route from here passes the checks. Try another distance, shape or start.';
+    const { routes, why } = await ask('find', { area: area.name, run: { ...S.run, ...at, date: S.run.date || today(), time: S.run.date === today() ? new Date().toTimeString().slice(0, 5) : '' }, rules: localRules() });
+    if (!routes.length) S.error = `No safe route found: ${why || 'none here pass the checks'}. Try another start, or a regular route.`;
     else {
       const start = S.run.start && S.run.start !== 'here' ? S.run.start : '';
       const used = new Set(), by = r => { const s = r.streets.find(x => !used.has(x)); used.add(s); return s; };

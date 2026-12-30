@@ -62,7 +62,7 @@ How Claude makes and checks a running route before recommending it. The engine o
 
 7. **Compare with preferences and past runs.** Lots of proven road is good for workouts. For an easy run it is fine either way.
 
-8. **Decide.** Pick the best route and up to two backups. If none is good, run again with another `--shape`, up to three rounds. Then offer a route run before, or say there is no vetted route and why. `--allow-repeats` loosens the repeats check only, and has to be mentioned when used. Never loosen another check.
+8. **Decide.** Pick the best route and up to two backups. If none is good, run again with another `--shape`, up to three rounds. Then offer a route run before, or say there is no vetted route and why. An `ALLOWED` line means no route passed everything, and this one is hillier, stops more or repeats more than wanted. Say so when you recommend it. Safety checks are never loosened.
 
 ## What to report for each route
 
