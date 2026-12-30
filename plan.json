@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28",
+  "updated": "2026-12-30",
   "race": {
     "name": "B&A Trail Marathon",
     "date": "2027-03-07",
@@ -18,19 +18,19 @@
     "phase": "Build · leave",
     "start": "2026-12-28",
     "end": "2027-01-03",
-    "target_mi": "≈43",
-    "note": "Sunday's long run moved to today. T1 moved to Wed. Long run Sun 10.0."
+    "target_mi": "≈38.5",
+    "note": "Tuesday missed (drive), not made up. T1 today, long run Sun 10.0."
   },
   "days": [
     {
       "date": "2026-12-28",
       "type": "long",
-      "title": "Long · 9.0 mi easy",
+      "title": "Long · 9.0 mi easy (done)",
       "duration": "80 min",
       "distance_mi": 9.0,
       "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "Moved from Sunday.",
+      "detail": "Done. Moved from Sunday.",
       "purpose": "Long run rebuild",
       "steps": [
         "9.0 mi easy, HR ≤145"
@@ -40,19 +40,16 @@
     },
     {
       "date": "2026-12-29",
-      "type": "easy",
-      "title": "45 min easy",
-      "duration": "45 min",
-      "distance_mi": 5.0,
-      "pace": "8:45–9:00",
-      "hr": "≤145",
-      "detail": "Flat if possible.",
-      "purpose": "Recovery",
-      "steps": [
-        "45 min easy, HR ≤145"
-      ],
-      "shoe": "glycerin",
-      "check": "Morning check first (heel raises + hops). Clean → run."
+      "type": "rest",
+      "title": "Missed (drive)",
+      "duration": "—",
+      "distance_mi": 0,
+      "pace": "—",
+      "hr": "—",
+      "detail": "Not made up.",
+      "purpose": "Skipped",
+      "steps": [],
+      "shoe": null
     },
     {
       "date": "2026-12-30",
