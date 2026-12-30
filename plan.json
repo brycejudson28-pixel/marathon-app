@@ -56,10 +56,10 @@
       "type": "quality",
       "title": "T1 · 4 × 1 mi (done)",
       "duration": "60 min",
-      "distance_mi": 7.0,
-      "pace": "7:20–7:30 reps",
+      "distance_mi": 7.76,
+      "pace": "7:26–7:29 reps",
       "hr": "165–174 reps, cap 176",
-      "detail": "Moved from Tue. On a track: 1 mi = 4 laps + 9 m in lane 1. Reps may run a few s/mi slower in the trainer; go by HR. Lap every rep; if it doesn't feel clean in a rep, finish easy. PM: first lift back (Return A, 2 sets: squat 165, RDL 145).",
+      "detail": "7.76 mi. Reps 7:26 / 7:29 / 7:26 / 7:29, HR 166–169. One extra rep.",
       "purpose": "Threshold",
       "steps": [
         "2.5 mi easy",
@@ -209,7 +209,7 @@
     "glycerin": {
       "name": "Glycerin 23",
       "color": "#FAF9F5",
-      "miles": 242.1,
+      "miles": 249.9,
       "retire": 475,
       "role": "Easy, easy long runs"
     },
