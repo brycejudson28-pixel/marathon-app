@@ -1,6 +1,6 @@
 // Runs the engine off the screen's thread, so the app stays smooth while it searches or builds a map.
-import { KIND, FLAG, DEFAULT_SHAPE, SHAPES, edgesNear, findRoutes, readPack } from './engine.js';
-import { checkRoute, sunset } from './checks.js';
+import { KIND, FLAG, edgesNear, readPack } from './engine.js';
+import { searchRoutes, sunset } from './checks.js';
 import { buildArea } from './area.js';
 import { toRecord, lineOf } from './library.js';
 import { unzip } from './lock.js';
@@ -24,7 +24,7 @@ const tasks = {
     return { box: packs.get(name).box, credit: packs.get(name).credit };
   },
 
-  /** Up to three routes that pass the checks. Tries the asked shape first, then the others. */
+  /** Up to three routes. When none passes every check, the safe ones that come closest, with what they give up in `eased`. */
   async find({ area, run, rules }) {
     const pack = packs.get(area), near = lines => lines?.length ? edgesNear(pack, lines.map(lineOf)) : new Set();
     const known = near(rules.known), liked = near(rules.like), avoid = near(rules.avoid), options = { avoid };
@@ -33,12 +33,8 @@ const tasks = {
       options.finish = new Date(+new Date(`${run.date}T${run.time}`) + run.miles * 9 * 6e4);
       options.sunset = sunset(run.date, run.lat, run.lon);
     }
-    const first = run.shape || DEFAULT_SHAPE[run.workout], found = [];
-    for (const shape of [first, ...Object.keys(SHAPES).filter(s => s !== first)]) {
-      const want = 3 - found.length;
-      if (want > 0) found.push(...findRoutes(pack, { lat: run.lat, lon: run.lon, miles: run.miles, workout: run.workout, shape, count: want, seed: run.seed, trail: run.trail, known, liked, avoid, accept: r => checkRoute(r, options).pass }));
-    }
-    return { routes: found.map(r => toRecord(r, checkRoute(r, options))) };
+    const { routes, why } = searchRoutes(pack, { lat: run.lat, lon: run.lon, miles: run.miles, workout: run.workout, shape: run.shape, seed: run.seed, trail: run.trail, known, liked, avoid }, options);
+    return { routes: routes.map(({ route, check, eased }) => ({ ...toRecord(route, check), eased })), why };
   },
 
   /** Roads to draw in a box [west, south, east, north]: one list of lines for each look, and the biggest names. */

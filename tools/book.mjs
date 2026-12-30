@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { WORKOUTS, metres } from '../routes/engine.js';
 import { pointsOf } from '../routes/library.js';
+import { COMFORT } from '../routes/checks.js';
 import { lock, toBytes, toText, unlock } from '../routes/lock.js';
 import { closuresOn, printDay, theDay } from './day.mjs';
 import { runLines } from './prefs.mjs';
@@ -98,7 +99,7 @@ const commands = {
     const vet = JSON.parse(readFileSync(need('vet'), 'utf8')), found = vet.routes.find(r => r.letter === need('pick').toUpperCase()) || stop('No such route in that vet.json.');
     const failed = found.checks.filter(c => !c.pass), start = book.starts.find(s => s.id === need('start')) || stop('Add that start first.');
     if (metres(start.lat, start.lon, vet.lat, vet.lon) > 100) stop('That route was made from another start.');
-    if (failed.some(c => c.name !== 'Repeats')) stop(`It failed ${failed.map(c => c.name).join(', ')}.`);
+    if (failed.some(c => !COMFORT.has(c.name))) stop(`It failed ${failed.map(c => c.name).join(', ')}.`);
     const unsure = [...split(arg.unsure), ...failed.map(c => c.detail)];
     const id = arg.id || need('name').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     put(book.routes, { ...found.record, id, name: need('name'), start: start.id, workouts: (arg.workouts || (['tempo', 'intervals'].includes(vet.workout) ? 'tempo,intervals' : 'easy,long')).split(','),

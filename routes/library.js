@@ -80,6 +80,7 @@ export const NEAR = .3; // miles a regular may differ from the plan. The app alw
 /** Starts without a place get the first point of a route that begins there, so a published file never needs to list them. */
 export const placed = book => ({ ...book, starts: book.starts.map(s => {
   const r = s.lat == null && book.routes.find(x => x.start === s.id);
+  if (s.name === s.id) s = { ...s, name: s.id[0].toUpperCase() + s.id.slice(1) };
   return r ? { ...s, lat: pointsOf(r)[0][0], lon: pointsOf(r)[0][1] } : s;
 }).filter(s => s.lat != null) });
 

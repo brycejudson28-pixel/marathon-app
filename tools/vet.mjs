@@ -6,7 +6,8 @@
 //
 // --strava takes saved answers of Strava's list_activities tool. Roads run at least once there count as proven.
 // --trail stays on trails as long as it can, for a start that was driven to for its trail.
-// --allow-repeats keeps routes that fail only the repeats check, for places with few safe roads. Say so when you recommend one.
+// When nothing passes every check, it keeps safe routes that are only hillier, stop more or repeat more than wanted, and marks
+// each with ALLOWED. Say so when you recommend one. Safety checks are never let go.
 // --roads-only leaves out paths, tracks and busy roads, for places where trails on the map do not exist on the ground.
 //
 // Writes to --out: vet.json, and for each finalist (A, B, C) a GPX file and sheet-A-map.jpg, sheet-A1.jpg and
@@ -14,8 +15,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
-import { KIND, MILE, SHAPES, isBusy, DEFAULT_SHAPE, WORKOUTS, covers, decodePolyline, edgesNear, findRoutes, metres, toGPX, turnCues } from '../routes/engine.js';
-import { checkRoute } from '../routes/checks.js';
+import { KIND, MILE, SHAPES, isBusy, DEFAULT_SHAPE, WORKOUTS, covers, decodePolyline, edgesNear, metres, toGPX, turnCues } from '../routes/engine.js';
+import { checkRoute, searchRoutes } from '../routes/checks.js';
 import { toRecord } from '../routes/library.js';
 import { closuresOn, get, printDay, theDay } from './day.mjs';
 import { preferences } from './prefs.mjs';
@@ -23,7 +24,7 @@ import { loadPack, packFor } from './packs.mjs';
 import { drawRoutes } from './draw.mjs';
 
 // Join each value to its name first, because parseArgs takes a bare negative longitude for another option.
-const switches = new Set(process.argv.filter(a => ['--allow-repeats', '--roads-only', '--trail'].includes(a)));
+const switches = new Set(process.argv.filter(a => ['--roads-only', '--trail'].includes(a)));
 const args = process.argv.slice(2).filter(a => !switches.has(a)).reduce((all, a) => /^--\w+$/.test(all.at(-1)) ? [...all.slice(0, -1), `${all.at(-1)}=${a}`] : [...all, a], []);
 const { values: arg } = parseArgs({ args, options: Object.fromEntries(
   ['lat', 'lon', 'miles', 'workout', 'shape', 'date', 'start', 'pace', 'map', 'prefs', 'strava', 'count', 'finalists', 'out'].map(k => [k, { type: 'string' }])) });
@@ -131,18 +132,13 @@ if (!covers(pack, lat, lon)) { console.error('That map does not cover this start
 const rules = preferences(pack, arg.prefs, arg.strava), day = await theDay({ lat, lon, miles, date: arg.date, start: arg.start, pace: arg.pace });
 if (switches.has('--roads-only')) for (let e = 0; e < pack.edges; e++) if (pack.kind[e] <= KIND.TRACK && pack.kind[e] !== KIND.SIDEWALK && pack.kind[e] !== KIND.CROSSWALK || isBusy(pack.kind[e], pack.flags[e])) rules.avoid.add(e);
 for (const e of edgesNear(pack, day.long.map(c => decodePolyline(c.line)), 15)) rules.avoid.add(e);
-const passes = r => checkRoute(r, options).checks.every(c => c.pass || c.name === 'Repeats' && switches.has('--allow-repeats'));
 const options = { avoid: rules.avoid, finish: day.finish, sunset: day.sunset };
 const wanted = arg.shape || DEFAULT_SHAPE[workout], finalists = +(arg.finalists || 3);
-let routes = [], tried = [];
-for (const shape of [wanted, ...Object.keys(SHAPES).filter(s => s !== wanted)]) {
-  if (routes.length >= finalists) break;
-  tried.push(shape);
-  routes.push(...findRoutes(pack, { lat, lon, miles, workout, shape, count: +(arg.count || 10), ...rules, trail: switches.has('--trail'), accept: passes }));
-}
+const search = searchRoutes(pack, { lat, lon, miles, workout, shape: wanted, count: finalists, each: +(arg.count || 10), ...rules, trail: switches.has('--trail') }, options);
+const routes = search.routes.map(r => r.route), tried = search.tried;
 
 printDay(day, arg.date);
-if (!routes.length) { console.log(`No route passed the checks from here (tried ${tried.join(', ')}). Try another start.`); process.exit(1); }
+if (!routes.length) { console.log(`No route passed the checks from here (tried ${tried.join(', ')})${search.why ? `: ${search.why}` : ''}. Try another start.`); process.exit(1); }
 
 const results = [];
 for (const [i, r] of routes.entries()) {
@@ -169,4 +165,4 @@ const pages = (await Promise.all(routes.slice(0, finalists).map(async (r, i) => 
 }))).flat();
 for (const r of results) if (r.noPhoto?.length) console.log(`${r.letter}: no photo of the turns and crossings at mile ${r.noPhoto.join(', ')}`);
 await render(pages);
-console.log(`\n${routes.length} passed (${tried.join(', ')}). Look at ${pages.map(p => `${out}/${p}.jpg`).join(', ')}`);
+console.log(`\n${routes.length} route${routes.length === 1 ? '' : 's'} to judge (${tried.join(', ')}). Look at ${pages.map(p => `${out}/${p}.jpg`).join(', ')}`);
