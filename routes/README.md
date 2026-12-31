@@ -12,7 +12,7 @@ The training app has a Routes tab. For each run in `plan.json` it shows, in this
 2. Regular routes that fit the distance and workout, least recently run first.
 3. Routes the phone makes itself, marked "Not vetted".
 
-Every route is within 0.05 miles of the plan. The runner can send one to a watch app as a GPX file, rate it, and mark stretches as good or never again.
+Routes are within 0.05 miles of the plan, counted from the door and back. When one is not, the app shows the difference in a warning. The runner can send one to a watch app as a GPX file, rate it, and mark stretches as good or never again.
 
 Maps in the app: Hudson, Annapolis, and Washington, D.C. with Arlington and nearby Maryland. "Add this area" builds a map on the phone for anywhere else in the US.
 
@@ -45,6 +45,10 @@ Do this once. Keep the book and the key in the Marathon project's own files, nev
 3. **Recheck a regular** close to the run: `recheck --route ID --date 2026-12-30 --start 15:30`. It covers weather, daylight and closures without opening photos. Then do the web search for closures that it asks for.
 4. **Vet a new route** with `VETTING.md`, then `add` it. Use `--status new`. After a good rating, make it `regular`.
 5. **Set the day:** `day --date 2026-12-30 --miles 5 --workout easy --pick ID,ID`. Miles and workout have to match the plan, or the app ignores the pick.
+   - It refuses a route more than 0.05 miles off, counted from the door. For a regular up to 0.3 miles off, `--off "Why it is fine."` allows it, and the app shows the reason. `publish` measures every coming run again.
+   - A line that does not begin at the start needs its door distance: `add ... --door 0.25` is the miles one way, on foot. The app leads with the total. It hints at where the start is, so keep it out of `plan.json`, commit messages and every readable file.
+   - A line drawn by hand never went through the checks. `add` refuses it without `--unchecked "What was looked at instead."`, and the app then says "Not vetted". Never write a `vet.json` by hand to get around that. Ask the Run route planner project for a checked route instead.
+   - `correct --route ID` sets either one on a route already in the book.
 6. **Publish:** `publish` writes `routes/locked.json`. Commit only that file and push it to `main`. The app has it a few minutes later. Stretches the runner marks stay on the phone, but routes the phone makes itself do not know about past runs or about preferences given in chat.
 
 `plan.json` drives the tab. When its dates run out, the app shows no runs, so update the plan before picking routes. The top of `tools/book.mjs` lists every command and option.

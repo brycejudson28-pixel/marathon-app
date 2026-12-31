@@ -9,7 +9,11 @@
 //   prefer   --rule avoid --name "Main Street" --lat .. --lon .. [--within 3] --why ..
 //   add      --vet /tmp/vet/wed/vet.json --pick A --name "River loop" --start home --status regular
 //            --why "One sentence." [--watch "First|Second"] [--unsure "First|Second"] [--workouts easy,long]
-//   day      --date 2026-12-30 --miles 5 --workout easy --pick id,id [--note ..]
+//            [--door 0.25]                  miles from the start to the line, when the line begins somewhere else. 0.25,0.3 when the way back differs
+//            [--unchecked "Drawn by hand, looked at on photos."]    for a line that vet.mjs never checked: the app then says "Not vetted"
+//   correct  --route id [--door 0.25] [--unchecked "..."]          the same two things, for a route already in the book
+//   day      --date 2026-12-30 --miles 5 --workout easy --pick id,id [--note ..]     refuses a route more than 0.05 miles off
+//            [--off "Why it is fine."]      lets one be up to 0.3 miles off. The app shows the reason and the difference
 //   status   --route id --status regular      regular, new, once or out
 //   ratings  --from ratings.txt               take in the text the app sends
 //   recheck  --route id --date .. --start 15:30 [--pace 9:00]    weather, daylight and closures, before the run
@@ -24,8 +28,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { WORKOUTS, metres } from '../routes/engine.js';
-import { pointsOf } from '../routes/library.js';
+import { MILE, WORKOUTS, metres } from '../routes/engine.js';
+import { EXACT, NEAR, lineMiles, milesOf, offBy, pointsOf, runOf } from '../routes/library.js';
 import { lock, toBytes, toText, unlock } from '../routes/lock.js';
 import { closuresOn, printDay, theDay } from './day.mjs';
 import { runLines } from './prefs.mjs';
@@ -34,7 +38,7 @@ const STATUS = ['regular', 'new', 'once', 'out'], REPO = fileURLToPath(new URL('
 const stop = text => { console.error(text); process.exit(2); };
 const [command, ...rest] = process.argv.slice(2);
 const joined = rest.reduce((all, a) => /^--\w+$/.test(all.at(-1)) ? [...all.slice(0, -1), `${all.at(-1)}=${a}`] : [...all, a], []);
-const names = ['book', 'code', 'id', 'name', 'lat', 'lon', 'drive', 'parking', 'hours', 'water', 'toilets', 'strava', 'rule', 'within', 'why', 'source', 'vet', 'pick', 'start', 'status', 'watch', 'unsure', 'workouts', 'date', 'miles', 'workout', 'note', 'route', 'from', 'pace', 'out', 'line', 'key', 'to'];
+const names = ['book', 'code', 'id', 'name', 'lat', 'lon', 'drive', 'parking', 'hours', 'water', 'toilets', 'strava', 'rule', 'within', 'why', 'source', 'vet', 'pick', 'start', 'status', 'watch', 'unsure', 'workouts', 'date', 'miles', 'workout', 'note', 'route', 'from', 'pace', 'out', 'line', 'key', 'to', 'door', 'unchecked', 'off'];
 const { values: arg } = parseArgs({ args: joined, options: Object.fromEntries(names.map(k => [k, { type: 'string' }])) });
 const need = k => arg[k] ?? stop(`Missing --${k}`);
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -47,6 +51,27 @@ const routeOf = id => book.routes.find(r => r.id === id) || stop(`No route ${id}
 const put = (list, item) => { const i = list.findIndex(x => x.id === item.id); i < 0 ? list.push(item) : list[i] = item; };
 const status = text => STATUS.includes(text) ? text : stop(`--status is one of ${STATUS.join(', ')}`);
 const day = text => /^\d{4}-\d\d-\d\d$/.test(text) ? text : stop('--date looks like 2026-12-30');
+
+/** Miles to the line and back again, from --door. Never less than the straight way there. */
+function doorOf(route, start) {
+  const line = pointsOf(route), gaps = [line[0], line.at(-1)].map(p => metres(start.lat, start.lon, p[0], p[1]) / MILE);
+  if (!arg.door) return Math.max(...gaps) > .06 ? stop(`That line begins or ends ${Math.max(...gaps).toFixed(2)} miles from ${start.name} in a straight line. Give --door with the miles to it on foot.`) : 0;
+  const ways = arg.door.split(',').map(Number), [out, back = out] = ways;
+  if (ways.length > 2 || !(out >= 0 && back >= 0 && out < 3 && back < 3)) stop('--door is miles one way, such as 0.25, or out and back, such as 0.25,0.3');
+  if (out + .03 < gaps[0] || back + .03 < gaps[1]) stop(`--door is shorter than the straight way, ${gaps.map(g => g.toFixed(2)).join(' out and ')} miles back.`);
+  return +(out + back).toFixed(3);
+}
+const setDoor = (route, start) => { const door = doorOf(route, start); if (door) route.door = door; else delete route.door; };
+const noChecks = (route, why) => { delete route.vetted; route.unsure = [...new Set([...route.unsure || [], `The automatic checks never ran on this route. ${why}`])]; };
+/** Why a route cannot be used for a run of this many miles, or nothing when it can. */
+function misfit(r, miles, allowed) {
+  const line = lineMiles(r), off = offBy(r, miles);
+  if (Math.abs(line - r.miles) > EXACT) return `${r.name} says ${r.miles.toFixed(2)} mi, but its line measures ${line.toFixed(2)}. Add it again.`;
+  if (!off || allowed && Math.abs(off) <= NEAR) return '';
+  return `${r.name} is ${milesOf(r).toFixed(2)} mi${r.door ? ' door to door' : ''}, ${Math.abs(off).toFixed(2)} ${off < 0 ? 'short of' : 'over'} the ${miles} planned.${Math.abs(off) <= NEAR ? ' If that is fine, give --off with the reason.' : ' Pick or make another route.'}`;
+}
+/** Checks that vet.mjs always runs. Without them a route was not vetted. */
+const CHECKS = ['Distance', 'Access', 'Busy roads', 'Crossings', 'Repeats', 'Never again'];
 
 const secret = () => { const f = resolve(need('key')); return f.startsWith(REPO) ? stop('Keep the key outside this public repo.') : f; };
 const CURVE = { name: 'ECDH', namedCurve: 'P-256' }, HANDED = `${REPO}routes/book.locked.json`;
@@ -99,17 +124,34 @@ const commands = {
     const failed = found.checks.filter(c => !c.pass), start = book.starts.find(s => s.id === need('start')) || stop('Add that start first.');
     if (metres(start.lat, start.lon, vet.lat, vet.lon) > 100) stop('That route was made from another start.');
     if (failed.some(c => c.name !== 'Repeats')) stop(`It failed ${failed.map(c => c.name).join(', ')}.`);
+    const missing = CHECKS.filter(n => !found.checks.some(c => c.name === n)), line = lineMiles(found.record);
+    if (missing.length && !arg.unchecked) stop(`These checks never ran: ${missing.join(', ')}. Make the route with tools/vet.mjs, or give --unchecked with what was looked at instead.`);
+    if (Math.abs(line - found.record.miles) > EXACT) stop(`It says ${found.record.miles.toFixed(2)} mi, but its line measures ${line.toFixed(2)}.`);
     const unsure = [...split(arg.unsure), ...failed.map(c => c.detail)];
     const id = arg.id || need('name').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    put(book.routes, { ...found.record, id, name: need('name'), start: start.id, workouts: (arg.workouts || (['tempo', 'intervals'].includes(vet.workout) ? 'tempo,intervals' : 'easy,long')).split(','),
-      status: status(arg.status || 'once'), vetted: today(), why: need('why'), watch: split(arg.watch), unsure });
-    console.log(`Added ${id}`);
+    const route = { ...found.record, id, name: need('name'), start: start.id, workouts: (arg.workouts || (['tempo', 'intervals'].includes(vet.workout) ? 'tempo,intervals' : 'easy,long')).split(','),
+      status: status(arg.status || 'once'), vetted: today(), why: need('why'), watch: split(arg.watch), unsure };
+    setDoor(route, start);
+    if (missing.length || arg.unchecked) noChecks(route, arg.unchecked);
+    put(book.routes, route);
+    console.log(`Added ${id}: ${milesOf(route).toFixed(2)} mi${route.door ? ' door to door' : ''}${route.vetted ? '' : ', not vetted'}`);
+  },
+  correct() {
+    const r = routeOf(need('route'));
+    if (arg.door === undefined && !arg.unchecked) stop('Give --door, --unchecked or both.');
+    if (arg.door !== undefined) setDoor(r, book.starts.find(s => s.id === r.start) || stop('Add its start first.'));
+    if (arg.unchecked) noChecks(r, arg.unchecked);
+    console.log(`${r.name}: ${milesOf(r).toFixed(2)} mi${r.door ? ' door to door' : ''}${r.vetted ? '' : ', not vetted'}`);
   },
   day() {
     if (!WORKOUTS.includes(need('workout'))) stop(`--workout is one of ${WORKOUTS.join(', ')}`);
     const picks = need('pick').split(',');
-    picks.forEach(routeOf);
-    book.days[day(need('date'))] = { miles: +need('miles'), workout: arg.workout, picks, note: arg.note || '' };
+    const date = day(need('date')), miles = +need('miles') || stop('--miles is a number.'), bad = picks.map(id => misfit(routeOf(id), miles, arg.off)).filter(Boolean);
+    if (bad.length) stop(bad.join('\n'));
+    const off = !!arg.off && picks.some(id => offBy(routeOf(id), miles));
+    book.days[date] = { miles, workout: arg.workout, picks, note: [arg.note, off && arg.off].filter(Boolean).join(' '), ...(off && { off }) };
+    const plan = runOf(JSON.parse(readFileSync(`${REPO}plan.json`, 'utf8')).days.find(d => d.date === date));
+    if (plan && (Math.abs(plan.miles - miles) > EXACT || plan.workout !== arg.workout)) console.log(`plan.json has ${plan.miles} mi ${plan.workout} that day. Until they match, the app ignores this pick.`);
   },
   status() { routeOf(need('route')).status = status(need('status')); },
   ratings() {
@@ -128,7 +170,7 @@ const commands = {
     book.got = [...seen, ...log.map(l => l.id), ...rules.map(r => r.id), ...Object.entries(changed).filter(([id]) => !asked.has(id)).map(([, s]) => s.id), ...(tuned ? [tuned] : [])].filter((id, i, all) => all.indexOf(id) === i).slice(-500);
   },
   async recheck() {
-    const r = routeOf(need('route')), points = pointsOf(r), when = await theDay({ lat: points[0][0], lon: points[0][1], miles: r.miles, date: day(need('date')), start: need('start'), pace: arg.pace });
+    const r = routeOf(need('route')), points = pointsOf(r), when = await theDay({ lat: points[0][0], lon: points[0][1], miles: milesOf(r), date: day(need('date')), start: need('start'), pace: arg.pace });
     printDay(when, arg.date);
     const closed = closuresOn(when, points), woods = r.trail * r.miles;
     for (const c of closed) console.log(`CLOSURE: ${c}`);
@@ -136,11 +178,14 @@ const commands = {
     console.log(closed.length || when.alerts.length ? 'Look at this before sending it' : `Nothing found against ${r.name}`);
   },
   list() {
-    for (const r of [...book.routes].sort((a, b) => a.miles - b.miles)) console.log(`${r.status.padEnd(8)} ${r.miles.toFixed(2).padStart(5)} mi  ${r.id}  (${r.start}; ${r.workouts}; vetted ${r.vetted})`);
+    for (const r of [...book.routes].sort((a, b) => milesOf(a) - milesOf(b))) console.log(`${r.status.padEnd(8)} ${milesOf(r).toFixed(2).padStart(5)} mi${r.door ? ` door to door, line ${r.miles.toFixed(2)}` : ''}  ${r.id}  (${r.start}; ${r.workouts}; ${r.vetted ? `vetted ${r.vetted}` : 'not vetted'})`);
     for (const [date, d] of Object.entries(book.days).sort()) console.log(`${date}  ${d.miles} mi ${d.workout}: ${d.picks.join(', ')}`);
   },
   async publish() {
     if (!book.phones.length) stop('Pair a phone first.');
+    // A route can change after its day was set, so every run still to come is measured again.
+    const bad = Object.entries(book.days).filter(([d]) => d >= today()).flatMap(([d, { miles, picks, off }]) => picks.map(id => misfit(routeOf(id), miles, off)).filter(Boolean).map(text => `${d}: ${text}`));
+    if (bad.length) stop(`Nothing was published.\n${bad.join('\n')}`);
     const from = new Date(Date.now() - 7 * 864e5).toLocaleDateString('en-CA'), days = Object.fromEntries(Object.entries(book.days).filter(([d]) => d >= from));
     const used = new Set(Object.values(days).flatMap(d => d.picks)), routes = book.routes.filter(r => r.status === 'regular' || used.has(r.id));
     // Start spots, past runs and preferences never go in the public repo, not even locked.
