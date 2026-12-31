@@ -1,6 +1,6 @@
 // The Routes section of the training app: shows vetted routes, makes last-minute ones on the phone, and collects ratings.
 import { MILE, SHAPES, WORKOUTS, metres, toGPX } from './engine.js';
-import { choicesFor, closedOn, newIsDue, packLine, placed, pointsOf, runOf, runsAlong, statusOf } from './library.js';
+import { choicesFor, closedOn, milesOf, newIsDue, offBy, packLine, placed, pointsOf, runOf, runsAlong, statusOf } from './library.js';
 import { makeKey, unlock } from './lock.js';
 import { boxAround } from './area.js';
 import { drop, load, save } from './store.js';
@@ -121,8 +121,8 @@ function setRun(run, custom = false) {
 
 // ---------- pieces of the page ----------
 
-const TAG = { pick: r => `Vetted ${r.vetted ? dayName(r.vetted) : ''}`, regular: r => r.vetted ? 'Regular' : 'Regular, not vetted yet', new: () => 'New, vetted', made: () => 'Not vetted' };
-const facts = r => [`${r.miles.toFixed(2)} mi`, `${r.climb} ft climb`, `${Math.round(r.repeat * 100)}% repeated`].join(' · ');
+const TAG = { pick: r => r.vetted ? `Vetted ${dayName(r.vetted)}` : 'Not vetted', regular: r => r.vetted ? 'Regular' : 'Regular, not vetted yet', new: r => r.vetted ? 'New, vetted' : 'New, not vetted', made: () => 'Not vetted' };
+const facts = r => [`${milesOf(r).toFixed(2)} mi${r.door ? ' door to door' : ''}`, `${r.climb} ft climb`, `${Math.round(r.repeat * 100)}% repeated`].join(' · ');
 const chip = (on, data, text) => `<button class="rt-chip" ${on ? 'aria-pressed="true"' : 'aria-pressed="false"'} ${data}>${text}</button>`;
 const group = (label, body) => `<div class="rt-group" role="group" aria-label="${label}"><span class="label">${label}</span><div class="rt-chips">${body}</div></div>`;
 
@@ -147,11 +147,14 @@ function driveNote(start) {
 }
 
 function detail({ route: r, tag }) {
+  const off = offBy(r, S.run.miles);
   const shut = closedOn(S.closures, S.run.date).filter(c => runsAlong(pointsOf(r), c.line)), status = statusOf(r, mineStatus()), regular = status === 'regular', list = (title, items) => items?.length ? `<div><div class="label">${title}</div><ul class="list" style="margin-top:6px">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : '';
   const done = S.mine.log.find(l => l.route === r.id && l.date === S.run.date);
   return `<section class="card">
     <div><div style="font-size:16px;font-weight:600">${esc(r.name || SHAPES[r.shape])}</div>
       <div class="p muted">${facts(r)} · ${r.crossings} busy crossing${r.crossings === 1 ? '' : 's'}${r.trail >= .1 ? ` · ${Math.round(r.trail * 100)}% trail` : ''}</div></div>
+    ${off ? `<div class="alert"><b>${Math.abs(off).toFixed(2)} mi ${off < 0 ? 'shorter' : 'longer'} than this run</b><div>The run is ${S.run.miles} mi. This route is ${milesOf(r).toFixed(2)}.</div></div>` : ''}
+    ${r.door ? `<div class="p">The line on the map is ${r.miles.toFixed(2)} mi. The other ${r.door.toFixed(2)} mi is getting to it from your door and back. The miles in the turn list start where the line starts.</div>` : ''}
     ${shut.map(c => `<div class="alert"><b>Closed that day</b><div>${esc(c.name)}: ${esc(c.why)}.</div></div>`).join('')}
     ${driveNote(startOf(r.start))}
     ${r.why ? `<div class="p">${esc(r.why)}</div>` : ''}
@@ -175,7 +178,7 @@ function marking() {
 }
 
 function regularList() {
-  const list = allRoutes().filter(r => statusOf(r, mineStatus()) === 'regular').sort((a, b) => a.miles - b.miles);
+  const list = allRoutes().filter(r => statusOf(r, mineStatus()) === 'regular').sort((a, b) => milesOf(a) - milesOf(b));
   if (!list.length) return '<p class="p muted" style="margin:0">None yet. Claude is choosing a starter set, and you can add any route you like.</p>';
   return list.map(r => { const last = S.mine.log.filter(l => l.route === r.id).at(-1); return `<div class="rt-row"><button data-open="${esc(r.id)}"><span style="font-weight:600">${esc(r.name)}</span><span class="p muted">${facts(r)}${last ? ` · last ${dayName(last.date)}` : ''}</span></button><button class="rt-small" data-out="${esc(r.id)}" aria-label="Remove ${esc(r.name)} from regulars">Remove</button></div>`; }).join('');
 }
@@ -364,7 +367,7 @@ async function click(e) {
     S.mine.rules.push({ id: newId(), rule: d.rule, route: now.id, from: S.marking.from, to: S.marking.to, miles: +(run / MILE).toFixed(2), line: packLine(points), date: today() });
     S.marking = null; keep(); return say(d.rule === 'like' ? 'Marked as a stretch you like.' : 'Marked. New routes will stay off it.');
   }
-  else if (d.open) { const r = allRoutes().find(x => x.id === d.open); setRun({ miles: r.miles, workout: r.workout, date: today() }, true); S.made = []; S.panel = 'regulars'; S.shownRegular = r.id; S.pick = Math.max(0, choices().choices.findIndex(c => c.route.id === r.id)); scrollTo(0, 0); }
+  else if (d.open) { const r = allRoutes().find(x => x.id === d.open); setRun({ miles: +milesOf(r).toFixed(2), workout: r.workout, date: today() }, true); S.made = []; S.panel = 'regulars'; S.shownRegular = r.id; S.pick = Math.max(0, choices().choices.findIndex(c => c.route.id === r.id)); scrollTo(0, 0); }
   else if (d.out) { setStatus(allRoutes().find(x => x.id === d.out), 'out'); S.panel = 'regulars'; keep(); }
   else if (d.every) { S.mine.every = +d.every; S.mine.tuned = newId(); S.panel = 'settings'; keep(); }
   else if (d.drive) { S.mine.drive = +d.drive; S.mine.tuned = newId(); S.panel = 'settings'; keep(); }
@@ -410,7 +413,7 @@ function line(day) {
   const run = runOf(day);
   if (!run || run.date < today()) return '';
   const best = choices(run).choices[0]?.route;
-  return `<button class="rt-line" data-route-day="${esc(run.date)}"><span class="label">Route</span><span>${best ? `${esc(best.name)} · ${best.miles.toFixed(2)} mi` : 'Find a route'}</span></button>`;
+  return `<button class="rt-line" data-route-day="${esc(run.date)}"><span class="label">Route</span><span>${best ? `${esc(best.name)} · ${milesOf(best).toFixed(2)} mi${offBy(best, run.miles) ? `, not ${run.miles}` : ''}` : 'Find a route'}</span></button>`;
 }
 
 window.Routes = {

@@ -2,9 +2,11 @@
 // Used by the app and by tools/book.mjs. No screen or network code here.
 //
 // A book: { made, starts: [{ id, name, area, lat, lon, drive, parking, hours, water, toilets }],
-//   routes: [record + { id, name, start, workouts, status: 'regular' | 'new' | 'once', vetted, why, watch, unsure }],
+//   routes: [record + { id, name, start, workouts, status: 'regular' | 'new' | 'once', vetted, why, watch, unsure, door }],
+//     vetted: the day it passed, or missing when the checks never ran. door: miles run to and from the line, when it does not begin at the start.
+//     A door distance hints at where home is, so like the routes it only ever travels inside a locked file.
 //   days: { 'YYYY-MM-DD': { miles, workout, picks: [route id], note } }, rules: { known, like, avoid: [line] }, got: [rating id] }
-import { WORKOUTS, decodePolyline, metres, turnCues } from './engine.js';
+import { MILE, WORKOUTS, decodePolyline, measureLine, metres, turnCues } from './engine.js';
 
 // ---------- compact lines ----------
 
@@ -51,6 +53,17 @@ export function runsAlong(points, line, reach = 20, most = 60) {
   return on > most;
 }
 
+// ---------- distance ----------
+
+export const EXACT = .05; // miles a route may be off before it has to be said
+export const NEAR = .3; // miles a regular or a pick may be off at most
+/** What a run on this route comes to, from the door and back. */
+export const milesOf = r => r.miles + (r.door || 0);
+/** How far a route misses a distance: 0 when it fits, less than 0 when it is short. */
+export const offBy = (r, miles) => { const off = milesOf(r) - miles; return Math.abs(off) <= EXACT + 1e-9 ? 0 : off; };
+/** The length of the stored line itself, whatever the record says it is. */
+export const lineMiles = r => measureLine(pointsOf(r)) / MILE;
+
 /** What is kept of a route once the engine has found it. */
 export function toRecord(route, check) {
   const streets = [];
@@ -76,7 +89,6 @@ export function runOf(day) {
 // ---------- choosing a regular ----------
 
 const DAY = 864e5, HARD = new Set(['tempo', 'intervals']);
-export const NEAR = .3; // miles a regular may differ from the plan. The app always shows the real distance.
 /** Starts without a place get the first point of a route that begins there, so a published file never needs to list them. */
 export const placed = book => ({ ...book, starts: book.starts.map(s => {
   const r = s.lat == null && book.routes.find(x => x.start === s.id);
@@ -92,11 +104,11 @@ export const statusOf = (route, mine = {}) => mine[route.id] || route.status;
  */
 export function regulars(book, run, { start, log = [], mine } = {}) {
   const last = id => log.filter(l => l.route === id && l.date < run.date).at(-1);
-  return book.routes.filter(r => statusOf(r, mine) === 'regular' && r.workouts.includes(run.workout) && (!start || r.start === start) && Math.abs(r.miles - run.miles) <= NEAR)
+  return book.routes.filter(r => statusOf(r, mine) === 'regular' && r.workouts.includes(run.workout) && (!start || r.start === start) && Math.abs(milesOf(r) - run.miles) <= NEAR)
     .map(r => {
       const run1 = last(r.id), days = run1 ? Math.min(60, (Date.parse(run.date) - Date.parse(run1.date)) / DAY) : 45;
       const liked = log.some(l => l.route === r.id && l.thumb === 'up');
-      return { r, score: days + (liked ? 5 : 0) - (Math.abs(r.miles - run.miles) > .05 ? 30 : 0) };
+      return { r, score: days + (liked ? 5 : 0) - (offBy(r, run.miles) ? 30 : 0) };
     }).sort((a, b) => b.score - a.score || (a.r.id < b.r.id ? -1 : 1)).map(x => x.r);
 }
 
