@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30",
+  "updated": "2027-01-01",
   "race": {
     "name": "B&A Trail Marathon",
     "date": "2027-03-07",
@@ -18,7 +18,7 @@
     "phase": "Build · leave",
     "start": "2026-12-28",
     "end": "2027-01-03",
-    "target_mi": "≈38.5",
+    "target_mi": "≈39",
     "note": "Tuesday missed (drive), not made up. T1 today, long run Sun 10.0."
   },
   "days": [
@@ -27,10 +27,10 @@
       "type": "long",
       "title": "Long · 9.0 mi easy (done)",
       "duration": "80 min",
-      "distance_mi": 9.0,
+      "distance_mi": 9.26,
       "pace": "8:45–9:00",
       "hr": "≤145",
-      "detail": "Done. Moved from Sunday.",
+      "detail": "9.26 mi. Moved from Sunday.",
       "purpose": "Long run rebuild",
       "steps": [
         "9.0 mi easy, HR ≤145"
@@ -72,12 +72,12 @@
     {
       "date": "2026-12-31",
       "type": "easy",
-      "title": "35 min easy",
+      "title": "35 min easy (done)",
       "duration": "35 min",
-      "distance_mi": 4.0,
-      "pace": "8:45–9:00",
+      "distance_mi": 3.36,
+      "pace": "10:24",
       "hr": "≤145",
-      "detail": "",
+      "detail": "3.36 mi, hilly.",
       "purpose": "Recovery",
       "steps": [
         "35 min easy, HR ≤145"
@@ -88,12 +88,12 @@
     {
       "date": "2027-01-01",
       "type": "quality",
-      "title": "1.5-mi time trial",
+      "title": "1.5-mi time trial · 9:43 (done)",
       "duration": "45 min",
-      "distance_mi": 4.5,
-      "pace": "all-out",
+      "distance_mi": 4.84,
+      "pace": "9:43 TT",
       "hr": "—",
-      "detail": "Only if Wednesday went clean and Thu/Fri mornings are clean. Otherwise 40 min easy + 6 strides; TT moves to Sat 9 Jan. Flat, measured course.",
+      "detail": "9:43 by track laps. Sets paces: threshold stays 7:20–7:30; VO2 reps now 6:38–6:45 (800 m in 3:19–3:22).",
       "purpose": "PRT checkpoint",
       "steps": [
         "2 mi easy + 4 strides",
@@ -195,8 +195,8 @@
     70
   ],
   "checkpoint": {
-    "date": "2027-01-01",
-    "text": "1.5-mi time trial (CP1 moved here from Sun 13 Dec because of the knee). Sets the first VDOT and paces."
+    "date": "2027-01-24",
+    "text": "Half-marathon time trial (CP2). On track: ≤1:23:00 and ≥60 mi/wk in weeks 9–11."
   },
   "shoes": {
     "yellow": {
@@ -209,7 +209,7 @@
     "glycerin": {
       "name": "Glycerin 23",
       "color": "#FAF9F5",
-      "miles": 249.9,
+      "miles": 267.4,
       "retire": 475,
       "role": "Easy, easy long runs"
     },
