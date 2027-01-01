@@ -36,7 +36,7 @@
         "9.0 mi easy, HR ≤145"
       ],
       "shoe": "glycerin",
-      "check": "Morning check first (heel raises + hops). Clean → run."
+      "check": "Anything hurting? Stop and message me."
     },
     {
       "date": "2026-12-29",
@@ -67,7 +67,7 @@
         "Cool-down to 7 mi"
       ],
       "shoe": "glycerin",
-      "check": "Morning check first (heel raises + hops). Clean → run."
+      "check": "Anything hurting? Stop and message me."
     },
     {
       "date": "2026-12-31",
@@ -83,7 +83,7 @@
         "35 min easy, HR ≤145"
       ],
       "shoe": "glycerin",
-      "check": "Morning check first (heel raises + hops). Clean → run."
+      "check": "Anything hurting? Stop and message me."
     },
     {
       "date": "2027-01-01",
@@ -101,7 +101,7 @@
         "1 mi cool-down"
       ],
       "shoe": "glycerin",
-      "check": "Morning check first (heel raises + hops). Clean → run."
+      "check": "Anything hurting? Stop and message me."
     },
     {
       "date": "2027-01-02",
@@ -117,7 +117,7 @@
         "35 min easy, HR ≤145"
       ],
       "shoe": "glycerin",
-      "check": "Morning check first (heel raises + hops). Clean → run."
+      "check": "Anything hurting? Stop and message me."
     },
     {
       "date": "2027-01-03",
@@ -133,16 +133,16 @@
         "10.0 mi easy, HR ≤145"
       ],
       "shoe": "glycerin",
-      "check": "Morning check first (heel raises + hops). Clean → run."
+      "check": "Anything hurting? Stop and message me."
     }
   ],
   "next_week": {
     "label": "Week 9 · Mon 4 – Sun 10 Jan (leave ends)",
     "target_mi": "≈50",
     "items": [
-      "Tue 5 · T2: 4 × 1 mi at threshold (Yellow)",
+      "Tue 5 · T3: 3 × 2 mi at 7:20–7:30 (Yellow)",
       "Wed 6 · 9 mi easy (Glycerin 23)",
-      "Thu 7 · easy + strides, or 5 × 800 m if all clean",
+      "Thu 7 · easy + strides, or 5 × 800 m at 3:19–3:22",
       "Sat 9 · Long 11.5 mi easy (Glycerin 23)",
       "Sun 10 · travel, 5 easy",
       "Then: Wed 13 Jan 12.5 · Sun 17 Jan 13.8 · Sun 24 Jan half-marathon time trial"
